@@ -14,7 +14,8 @@ permissions:
 # A new push to the same PR cancels the older, now pointless, run.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only for pull requests: on main every commit should get its own finished result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend-tests:
@@ -61,23 +62,30 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
 
-      # Prove the safety guard works here too: pointing the tests at the "development"
-      # database must make the run abort with the guard's message (tests/conftest.py).
-      # We check the message and a non-zero exit, not a specific exit code: pytest uses
-      # code 4 when conftest.py stops the run while loading.
-      - name: Check the test database guard refuses the development database
-        env:
-          TEST_DATABASE_URL: postgresql+psycopg://myhealth:ci-only-password@localhost:5432/myhealth
+      # Prove the safety guard works here too. Each unsafe setup must stop the run, and the
+      # guard must give the reason that belongs to that setup (messages come from
+      # tests/safety.py). We check the message and a non-zero exit, not an exact exit code:
+      # pytest uses code 4 when conftest.py stops the run while loading.
+      - name: Check the test database guard refuses unsafe databases
         run: |
-          set +e
-          output=$(python -m pytest -q 2>&1)
-          code=$?
-          echo "$output" | tail -5
-          if [ "$code" -eq 0 ] || ! echo "$output" | grep -q "Refusing to run tests"; then
-            echo "Expected the guard to abort the run, got exit code $code"
-            exit 1
-          fi
-          echo "Guard refused the development database, as intended."
+          base=postgresql+psycopg://myhealth:ci-only-password@localhost:5432
+          check() {
+            expected="$1"; shift
+            if output=$(env "$@" python -m pytest -q 2>&1); then
+              echo "pytest ran, but the guard should have refused: $expected"; exit 1
+            fi
+            if ! echo "$output" | grep -q "$expected"; then
+              echo "$output" | tail -5
+              echo "The guard did not report: $expected"; exit 1
+            fi
+            echo "OK, refused: $expected"
+          }
+          # 1. a test database with the wrong name (here: the development database itself)
+          check "must be named 'myhealth_test'" TEST_DATABASE_URL=$base/myhealth
+          # 2. a correctly named test database that is also the development database
+          check "points at the development database" DATABASE_URL=$base/myhealth_test TEST_DATABASE_URL=$base/myhealth_test
+          # 3. no test database configured at all
+          check "TEST_DATABASE_URL is not set" TEST_DATABASE_URL=
 
       - name: Run tests
         run: python -m pytest -q
