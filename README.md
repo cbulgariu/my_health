@@ -39,6 +39,16 @@ Uses Google Identity Services (ID-token flow). There is **no client secret**; on
 4. Under **Authorized JavaScript origins** add `http://localhost:5173`. Leave redirect URIs empty.
 5. Put the client ID in `.env` as `GOOGLE_CLIENT_ID` (the frontend receives it as `VITE_GOOGLE_CLIENT_ID` through Compose), then `docker compose up -d`.
 
+## Documents API
+
+PDF only, up to `MAX_UPLOAD_MB` (default 10). Files are stored in the `uploads` Docker volume under random names; metadata is in PostgreSQL.
+
+- `POST /api/documents` (multipart: `category` = `lab_test` | `consultation` | `imaging`, `file`)
+- `GET /api/documents?category=...`
+- `GET /api/documents/{id}/download`
+
+All require login; `POST` also needs the `X-CSRF-Token` header. Try it in http://localhost:8000/docs.
+
 ## Tests
 
 ```bash

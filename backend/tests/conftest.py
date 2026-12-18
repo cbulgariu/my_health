@@ -20,6 +20,7 @@ from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers.auth import get_google_verifier  # noqa: E402
 from app.services.google import GoogleIdentity, InvalidGoogleToken  # noqa: E402
+from app.services.storage import LocalFileStorage, get_storage  # noqa: E402
 
 
 def _ensure_test_database() -> None:
@@ -81,7 +82,13 @@ def google() -> FakeGoogle:
 
 
 @pytest.fixture
-def make_client(engine, google, monkeypatch):
+def storage(tmp_path) -> LocalFileStorage:
+    """Uploaded files go to a throwaway directory, never to the real uploads volume."""
+    return LocalFileStorage(str(tmp_path / "uploads"))
+
+
+@pytest.fixture
+def make_client(engine, google, storage, monkeypatch):
     """Factory: each call is a separate browser with its own cookie jar."""
     monkeypatch.setattr(settings, "cookie_secure", False)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
@@ -92,6 +99,7 @@ def make_client(engine, google, monkeypatch):
 
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[get_google_verifier] = lambda: google
+    app.dependency_overrides[get_storage] = lambda: storage
     clients: list[TestClient] = []
 
     def make() -> TestClient:
