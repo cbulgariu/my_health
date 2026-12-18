@@ -1,14 +1,16 @@
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     ForeignKey,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -96,6 +98,12 @@ class Document(Base):
             length=32,
         )
     )
+    # What the user tells us about the document (this is what makes it easy to find later).
+    title: Mapped[str] = mapped_column(String(200))
+    document_date: Mapped[date] = mapped_column(Date)  # when the test/visit happened, not the upload date
+    facility: Mapped[str | None] = mapped_column(String(200))  # clinic or laboratory
+    doctor: Mapped[str | None] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
     original_filename: Mapped[str] = mapped_column(String(255))
     # UUID-based name of the file inside the storage backend (never the user's filename).
     storage_key: Mapped[str] = mapped_column(String(255), unique=True)

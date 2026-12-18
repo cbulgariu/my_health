@@ -43,11 +43,12 @@ Uses Google Identity Services (ID-token flow). There is **no client secret**; on
 
 PDF only, up to `MAX_UPLOAD_MB` (default 10). Files are stored in the `uploads` Docker volume under random names; metadata is in PostgreSQL.
 
-- `POST /api/documents` (multipart: `category` = `lab_test` | `consultation` | `imaging`, `file`)
-- `GET /api/documents?category=...`
+- `POST /api/documents` (multipart: `category` = `lab_test` | `consultation` | `imaging`, `file`, `title` and `document_date` (required, not in the future), optional `facility`, `doctor`, `notes`)
+- `GET /api/documents?category=...&q=...`: newest document date first; `q` searches title, clinic, doctor, notes and filename
+- `PATCH /api/documents/{id}`: edit title, date, clinic, doctor or notes (never the PDF itself)
 - `GET /api/documents/{id}/download`
 
-All require login; `POST` also needs the `X-CSRF-Token` header. Try it in http://localhost:8000/docs.
+All require login; `POST` and `PATCH` also need the `X-CSRF-Token` header. Try it in http://localhost:8000/docs.
 
 ## Tests
 

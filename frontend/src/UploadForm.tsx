@@ -1,14 +1,22 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ApiError, uploadDocument } from './api'
-import { categoryLabel, type Category } from './types'
+import DocumentFieldsForm from './DocumentFieldsForm'
+import { categoryLabel, EMPTY_FIELDS, type Category, type DocumentFields } from './types'
 
 type Props = { category: Category; onUploaded: () => void }
 
 export default function UploadForm({ category, onUploaded }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
+  const [fields, setFields] = useState<DocumentFields>(EMPTY_FIELDS)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [busy, setBusy] = useState(false)
+
+  // Convenience: when a file is chosen and the title is still empty, suggest the filename.
+  function onFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const name = e.target.files?.[0]?.name
+    if (name && !fields.title) setFields({ ...fields, title: name.replace(/\.pdf$/i, '') })
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -21,8 +29,9 @@ export default function UploadForm({ category, onUploaded }: Props) {
 
     setBusy(true)
     try {
-      await uploadDocument(category, file)
-      setSuccess(`Uploaded “${file.name}”.`)
+      await uploadDocument(category, fields, file)
+      setSuccess(`Uploaded “${fields.title}”.`)
+      setFields(EMPTY_FIELDS)
       e.currentTarget.reset() // clears the file input
       onUploaded()
     } catch (err) {
@@ -36,7 +45,8 @@ export default function UploadForm({ category, onUploaded }: Props) {
     <form className="card upload-form" onSubmit={submit}>
       <h2>Upload to {categoryLabel(category)}</h2>
       <label htmlFor="file">PDF file</label>
-      <input id="file" ref={fileInput} type="file" accept="application/pdf,.pdf" />
+      <input id="file" ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={onFileChange} />
+      <DocumentFieldsForm idPrefix="upload" values={fields} onChange={setFields} />
       <div aria-live="polite">
         {error && (
           <p role="alert" className="error">
