@@ -1,0 +1,91 @@
+name: CI
+
+# Run the backend tests on every pull request to main and on every push to main.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# The workflow only needs to read the code. No write access, no secrets.
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the older, now pointless, run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Only for pull requests: on main every commit should get its own finished result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Throwaway PostgreSQL for this run only. The password is a dummy value: the database
+    # lives for a few minutes inside the runner and is not reachable from outside.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: myhealth
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: myhealth
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U myhealth -d myhealth"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      # "Development" database. The tests must never touch it: that is what the guard enforces.
+      DATABASE_URL: postgresql+psycopg://myhealth:ci-only-password@localhost:5432/myhealth
+      TEST_DATABASE_URL: postgresql+psycopg://myhealth:ci-only-password@localhost:5432/myhealth_test
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      # Prove the safety guard works here too. Each unsafe setup must stop the run, and the
+      # guard must give the reason that belongs to that setup (messages come from
+      # tests/safety.py). We check the message and a non-zero exit, not an exact exit code:
+      # pytest uses code 4 when conftest.py stops the run while loading.
+      - name: Check the test database guard refuses unsafe databases
+        run: |
+          base=postgresql+psycopg://myhealth:ci-only-password@localhost:5432
+          check() {
+            expected="$1"; shift
+            if output=$(env "$@" python -m pytest -q 2>&1); then
+              echo "pytest ran, but the guard should have refused: $expected"; exit 1
+            fi
+            if ! echo "$output" | grep -q "$expected"; then
+              echo "$output" | tail -5
+              echo "The guard did not report: $expected"; exit 1
+            fi
+            echo "OK, refused: $expected"
+          }
+          # 1. a test database with the wrong name (here: the development database itself)
+          check "must be named 'myhealth_test'" TEST_DATABASE_URL=$base/myhealth
+          # 2. a correctly named test database that is also the development database
+          check "points at the development database" DATABASE_URL=$base/myhealth_test TEST_DATABASE_URL=$base/myhealth_test
+          # 3. no test database configured at all
+          check "TEST_DATABASE_URL is not set" TEST_DATABASE_URL=
+
+      - name: Run tests
+        run: python -m pytest -q
