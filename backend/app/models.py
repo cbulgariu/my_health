@@ -2,7 +2,16 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +34,9 @@ def _created_at() -> Mapped[datetime]:
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="ck_users_email_lowercase"),
+    )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     # Stored lowercase (the auth service must normalize before saving).
@@ -38,7 +50,11 @@ class AuthIdentity(Base):
     """Links a user to an external identity, e.g. Google's stable `sub`."""
 
     __tablename__ = "auth_identities"
-    __table_args__ = (UniqueConstraint("provider", "provider_subject"),)
+    __table_args__ = (
+        UniqueConstraint("provider", "provider_subject"),
+        # One identity per provider per user (e.g. at most one Google account).
+        UniqueConstraint("user_id", "provider", name="uq_auth_identities_user_provider"),
+    )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID] = mapped_column(
