@@ -22,6 +22,9 @@ export default function UploadForm({ category, onUploaded }: Props) {
     e.preventDefault()
     setError('')
     setSuccess('')
+    // Keep a reference to the form now: React clears e.currentTarget once the handler has
+    // awaited something, so using it after the upload would throw.
+    const form = e.currentTarget
     const file = fileInput.current?.files?.[0]
     if (!file) return setError('Choose a PDF file first.')
     // Quick check for a friendlier message. The backend is the real gatekeeper.
@@ -32,7 +35,7 @@ export default function UploadForm({ category, onUploaded }: Props) {
       await uploadDocument(category, fields, file)
       setSuccess(`Uploaded “${fields.title}”.`)
       setFields(EMPTY_FIELDS)
-      e.currentTarget.reset() // clears the file input
+      form.reset() // clears the file input
       onUploaded()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Upload failed')
