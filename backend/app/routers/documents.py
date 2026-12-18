@@ -1,15 +1,18 @@
 import uuid
 from collections.abc import Iterator
+from datetime import date
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 from sqlalchemy.orm import Session as DbSession
 
 from app.db import get_db
 from app.deps import get_current_user, require_csrf
 from app.models import DocumentCategory, User
-from app.schemas.documents import DocumentOut
+from app.schemas.documents import DocumentMetadata, DocumentOut, DocumentUpdate
 from app.services import documents as documents_service
 from app.services.storage import FileStorage, get_storage
 
@@ -21,14 +24,27 @@ router = APIRouter(prefix="/api/documents", tags=["documents"], dependencies=[De
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload(
     category: DocumentCategory = Form(...),  # an invalid value is rejected with 422 automatically
+    title: str = Form(...),
+    document_date: date = Form(...),  # "2026-03-05"; a malformed date is a 422
+    facility: str | None = Form(None),
+    doctor: str | None = Form(None),
+    notes: str | None = Form(None),
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
     db: DbSession = Depends(get_db),
     storage: FileStorage = Depends(get_storage),
 ):
+    # The multipart form arrives as separate fields; DocumentMetadata applies our rules to them
+    # (trimming, lengths, no future date) and a failure becomes the usual 422 response.
+    try:
+        metadata = DocumentMetadata(
+            title=title, document_date=document_date, facility=facility, doctor=doctor, notes=notes
+        )
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors())
     try:
         return documents_service.upload_document(
-            db, storage, user, category, file.filename, file.content_type, file.file
+            db, storage, user, category, metadata, file.filename, file.content_type, file.file
         )
     except documents_service.InvalidDocument as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
@@ -39,10 +55,24 @@ def upload(
 @router.get("", response_model=list[DocumentOut])
 def list_documents(
     category: DocumentCategory | None = None,  # optional filter: /api/documents?category=imaging
+    q: str | None = Query(None, max_length=100),  # optional text search: ?q=mri
     user: User = Depends(get_current_user),
     db: DbSession = Depends(get_db),
 ):
-    return documents_service.list_documents(db, user, category)
+    return documents_service.list_documents(db, user, category, q)
+
+
+@router.patch("/{document_id}", response_model=DocumentOut)
+def update(
+    document_id: uuid.UUID,
+    data: DocumentUpdate,
+    user: User = Depends(get_current_user),
+    db: DbSession = Depends(get_db),
+):
+    try:
+        return documents_service.update_document(db, user, document_id, data)
+    except documents_service.DocumentNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
 
 
 @router.get("/{document_id}/download")

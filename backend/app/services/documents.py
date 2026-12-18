@@ -7,11 +7,12 @@ from collections.abc import Iterator
 from pathlib import PurePath
 from typing import BinaryIO
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session as DbSession
 
 from app.config import settings
 from app.models import Document, DocumentCategory, User
+from app.schemas.documents import DocumentMetadata, DocumentUpdate
 from app.services.storage import FileStorage
 
 CHUNK_SIZE = 64 * 1024
@@ -64,6 +65,7 @@ def upload_document(
     storage: FileStorage,
     user: User,
     category: DocumentCategory,
+    metadata: DocumentMetadata,
     filename: str | None,
     content_type: str | None,
     file: BinaryIO,
@@ -82,6 +84,11 @@ def upload_document(
     document = Document(
         user_id=user.id,  # always the logged-in user, never a value sent by the client
         category=category,
+        title=metadata.title,
+        document_date=metadata.document_date,
+        facility=metadata.facility,
+        doctor=metadata.doctor,
+        notes=metadata.notes,
         original_filename=original_filename,
         storage_key=storage_key,
         content_type="application/pdf",
@@ -98,11 +105,49 @@ def upload_document(
     return document
 
 
-def list_documents(db: DbSession, user: User, category: DocumentCategory | None) -> list[Document]:
+def _like_pattern(text: str) -> str:
+    """Turn user text into a LIKE pattern. % and _ are wildcards in SQL, so escape them."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
+def list_documents(
+    db: DbSession, user: User, category: DocumentCategory | None, search: str | None = None
+) -> list[Document]:
     query = select(Document).where(Document.user_id == user.id)
     if category is not None:
         query = query.where(Document.category == category)
-    return list(db.scalars(query.order_by(Document.created_at.desc())))
+    if search and search.strip():
+        pattern = _like_pattern(search.strip())
+        # ILIKE = case-insensitive LIKE (PostgreSQL). Search every text field the user can see.
+        query = query.where(
+            or_(
+                *(
+                    column.ilike(pattern, escape="\\")
+                    for column in (
+                        Document.title,
+                        Document.facility,
+                        Document.doctor,
+                        Document.notes,
+                        Document.original_filename,
+                    )
+                )
+            )
+        )
+    # Newest *document* first (the date on the paper), then newest upload as a tie-breaker.
+    return list(db.scalars(query.order_by(Document.document_date.desc(), Document.created_at.desc())))
+
+
+def update_document(
+    db: DbSession, user: User, document_id: uuid.UUID, data: DocumentUpdate
+) -> Document:
+    """Edit the descriptive fields only. The PDF, its name, size and hash never change."""
+    document = get_owned_document(db, user, document_id)
+    # exclude_unset: only fields present in the request body. An explicit null clears a field.
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(document, field, value)
+    db.commit()
+    return document
 
 
 def get_owned_document(db: DbSession, user: User, document_id: uuid.UUID) -> Document:

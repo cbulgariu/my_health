@@ -182,7 +182,11 @@ label {
 }
 input[type='email'],
 input[type='password'],
-input[type='file'] {
+input[type='text'],
+input[type='date'],
+input[type='search'],
+input[type='file'],
+textarea {
   width: 100%;
   padding: 0.65rem 0.75rem;
   font: inherit;
@@ -194,7 +198,25 @@ input[type='file'] {
 input[type='file'] {
   padding: 0.5rem;
 }
+textarea {
+  resize: vertical;
+  min-height: 5rem;
+}
+.field-row {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 1fr;
+}
+@media (min-width: 40rem) {
+  .field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.search {
+  margin: 0.75rem 0 0.25rem;
+}
 input:focus-visible,
+textarea:focus-visible,
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
@@ -305,12 +327,34 @@ summary:focus-visible {
 .doc-table tbody tr:last-child td {
   border-bottom: none;
 }
-.filename {
-  font-weight: 600;
+.doc-main {
   overflow-wrap: anywhere;
+}
+.doc-title {
+  display: block;
+  font-weight: 600;
+}
+.doc-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.doc-notes {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
+.doc-notes summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.doc-notes p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap; /* keep the line breaks the user typed */
 }
 .actions {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* Narrow screens: each table row becomes a card, with the field name shown before each value. */
@@ -344,12 +388,10 @@ summary:focus-visible {
     color: var(--muted);
     font-size: 0.85rem;
   }
-  .doc-table td.filename::before {
-    display: none;
-  }
   .actions {
     text-align: left;
     padding-top: 0.5rem !important;
+    white-space: normal;
   }
   .user-email {
     display: none;
@@ -373,4 +415,30 @@ summary:focus-visible {
 }
 .account .google-button {
   justify-content: flex-start;
+}
+
+/* ---- edit dialog ---- */
+.dialog {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.dialog::backdrop {
+  background: rgba(28, 43, 51, 0.5);
+}
+.file-note {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
 }

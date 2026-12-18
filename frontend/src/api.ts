@@ -4,7 +4,7 @@
 // For POST requests the backend also wants an X-CSRF-Token header. We keep that token in memory
 // only (not localStorage), and fetch it again from /me after a page refresh.
 
-import type { Auth, Category, DocumentItem } from './types'
+import type { Auth, Category, DocumentFields, DocumentItem } from './types'
 
 export class ApiError extends Error {
   status: number
@@ -81,13 +81,29 @@ export const googleLink = (idToken: string) =>
   request<void>('/api/auth/google/link', { method: 'POST', json: { id_token: idToken } })
 
 // ---- documents ----
-export const listDocuments = (category: Category) =>
-  request<DocumentItem[]>(`/api/documents?category=${category}`)
-export const uploadDocument = (category: Category, file: File) => {
+export const listDocuments = (category: Category, search: string) => {
+  const params = new URLSearchParams({ category })
+  if (search) params.set('q', search)
+  return request<DocumentItem[]>(`/api/documents?${params}`)
+}
+export const uploadDocument = (category: Category, fields: DocumentFields, file: File) => {
   const form = new FormData()
   form.append('category', category)
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
   form.append('file', file)
   return request<DocumentItem>('/api/documents', { method: 'POST', form })
 }
+// PATCH: an empty optional field is sent as null, which clears it on the server.
+export const updateDocument = (id: string, fields: DocumentFields) =>
+  request<DocumentItem>(`/api/documents/${id}`, {
+    method: 'PATCH',
+    json: {
+      title: fields.title,
+      document_date: fields.document_date,
+      facility: fields.facility.trim() || null,
+      doctor: fields.doctor.trim() || null,
+      notes: fields.notes.trim() || null,
+    },
+  })
 // Downloads are a plain link: the browser sends the cookie and saves the attachment.
 export const downloadUrl = (id: string) => `/api/documents/${id}/download`

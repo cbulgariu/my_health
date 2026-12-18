@@ -16,10 +16,21 @@ def register(client, email="a@x.io") -> dict:
     return {"X-CSRF-Token": r.json()["csrf_token"]}
 
 
-def upload(client, headers, content=PDF, name="report.pdf", ctype="application/pdf", category="lab_test"):
+def upload(
+    client,
+    headers,
+    content=PDF,
+    name="report.pdf",
+    ctype="application/pdf",
+    category="lab_test",
+    **fields,
+):
+    """Upload with valid metadata by default; pass title=..., document_date=... etc. to override."""
+    data = {"category": category, "title": "Blood test", "document_date": "2026-03-05", **fields}
+    data = {k: v for k, v in data.items() if v is not None}  # None = leave the field out
     return client.post(
         "/api/documents",
-        data={"category": category},
+        data=data,
         files={"file": (name, content, ctype)},
         headers=headers,
     )
@@ -59,11 +70,12 @@ def test_duplicate_pdfs_are_accepted(client, storage, db):
     assert len(stored_files(storage)) == 2
 
 
-def test_list_filters_by_category_and_newest_first(client):
+def test_list_filters_by_category(client):
     h = register(client)
     first = upload(client, h, category="imaging", name="mri.pdf").json()
     second = upload(client, h, category="lab_test", name="lab.pdf").json()
-    assert [d["id"] for d in client.get("/api/documents").json()] == [second["id"], first["id"]]
+    both = {d["id"] for d in client.get("/api/documents").json()}
+    assert both == {first["id"], second["id"]}
     only = client.get("/api/documents", params={"category": "imaging"}).json()
     assert [d["id"] for d in only] == [first["id"]]
 

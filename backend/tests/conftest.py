@@ -39,6 +39,10 @@ def _ensure_test_database() -> None:
 def engine():
     _ensure_test_database()
     eng = create_engine(TEST_DATABASE_URL)
+    # Rebuild the tables from the models at the start of every test run, so the test database
+    # can never be out of date after a model change. Only ever the test database (guarded above).
+    assert eng.url.database == TEST_DB_NAME
+    Base.metadata.drop_all(eng)
     Base.metadata.create_all(eng)
     yield eng
     eng.dispose()
