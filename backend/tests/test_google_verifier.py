@@ -74,3 +74,10 @@ def test_unconfigured_client_id_refuses_everything(claims, monkeypatch):
     monkeypatch.setattr(settings, "google_client_id", "")
     with pytest.raises(InvalidGoogleToken):
         verify_google_id_token("tok", "n-123")
+
+
+@pytest.mark.parametrize("missing", ["sub", "email"])
+def test_token_without_subject_or_email_is_rejected(claims, missing):
+    del claims[missing]
+    with pytest.raises(InvalidGoogleToken):
+        verify_google_id_token("tok", "n-123")
