@@ -62,16 +62,19 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       # Prove the safety guard works here too: pointing the tests at the "development"
-      # database must abort the run with exit code 2 (pytest.exit in tests/conftest.py).
+      # database must make the run abort with the guard's message (tests/conftest.py).
+      # We check the message and a non-zero exit, not a specific exit code: pytest uses
+      # code 4 when conftest.py stops the run while loading.
       - name: Check the test database guard refuses the development database
         env:
           TEST_DATABASE_URL: postgresql+psycopg://myhealth:ci-only-password@localhost:5432/myhealth
         run: |
           set +e
-          python -m pytest -q
+          output=$(python -m pytest -q 2>&1)
           code=$?
-          if [ "$code" -ne 2 ]; then
-            echo "Expected the guard to abort the run (exit code 2), got $code"
+          echo "$output" | tail -5
+          if [ "$code" -eq 0 ] || ! echo "$output" | grep -q "Refusing to run tests"; then
+            echo "Expected the guard to abort the run, got exit code $code"
             exit 1
           fi
           echo "Guard refused the development database, as intended."
