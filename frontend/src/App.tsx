@@ -1,60 +1,33 @@
 import { useCallback, useEffect, useState } from 'react'
-import GoogleSignIn from './GoogleSignIn'
+import { getMe, setCsrfToken, setSessionExpiredHandler } from './api'
+import AuthPage from './AuthPage'
+import DocumentsPage from './DocumentsPage'
+import type { Auth } from './types'
 
-type Auth = { user: { email: string }; csrf_token: string }
-
+// Two screens, no router needed: logged out -> AuthPage, logged in -> DocumentsPage.
 export default function App() {
-  const [status, setStatus] = useState('checking...')
   const [auth, setAuth] = useState<Auth | null>(null)
-  const [message, setMessage] = useState('')
-  // Bumped after each attempt so the Google button fetches a fresh single-use nonce.
-  const [attempt, setAttempt] = useState(0)
+  const [checking, setChecking] = useState(true)
+
+  const onAuth = useCallback((a: Auth) => {
+    setCsrfToken(a.csrf_token)
+    setAuth(a)
+  }, [])
+
+  const onLoggedOut = useCallback(() => {
+    setCsrfToken('')
+    setAuth(null)
+  }, [])
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data: { status: string }) => setStatus(data.status))
-      .catch(() => setStatus('backend unreachable'))
-    fetch('/api/auth/me').then(async (res) => {
-      if (res.ok) setAuth((await res.json()) as Auth)
-    })
-  }, [])
+    setSessionExpiredHandler(onLoggedOut)
+    // On page load, ask the backend whether our session cookie is still valid.
+    getMe()
+      .then(onAuth)
+      .catch(() => {})
+      .finally(() => setChecking(false))
+  }, [onAuth, onLoggedOut])
 
-  const onCredential = useCallback(async (idToken: string) => {
-    const res = await fetch('/api/auth/google', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id_token: idToken }),
-    })
-    if (res.ok) {
-      setAuth((await res.json()) as Auth)
-      setMessage('')
-    } else {
-      const body = (await res.json().catch(() => ({}))) as { detail?: string }
-      setMessage(`Google sign-in failed (${res.status}): ${body.detail ?? ''}`)
-      setAttempt((n) => n + 1)
-    }
-  }, [])
-
-  async function logout() {
-    if (!auth) return
-    await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': auth.csrf_token } })
-    setAuth(null)
-    setAttempt((n) => n + 1)
-  }
-
-  return (
-    <main>
-      <h1>MyHealth</h1>
-      <p>Backend status: {status}</p>
-      {auth ? (
-        <p>
-          Signed in as {auth.user.email} <button onClick={logout}>Log out</button>
-        </p>
-      ) : (
-        <GoogleSignIn key={attempt} onCredential={onCredential} onError={setMessage} />
-      )}
-      {message && <p role="alert">{message}</p>}
-    </main>
-  )
+  if (checking) return <p className="muted centered">Loading…</p>
+  return auth ? <DocumentsPage auth={auth} onLoggedOut={onLoggedOut} /> : <AuthPage onAuth={onAuth} />
 }

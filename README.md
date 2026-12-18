@@ -13,7 +13,7 @@ cp .env.example .env     # then set a real POSTGRES_PASSWORD (and the same one i
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173
+- Frontend: http://localhost:5173 (create an account or sign in with Google, then upload PDFs per category)
 - API docs: http://localhost:8000/docs
 - Health check: http://localhost:8000/api/health
 

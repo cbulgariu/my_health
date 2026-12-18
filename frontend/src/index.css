@@ -1,5 +1,376 @@
+/* MyHealth: calm, readable, medical-clean styling.
+   Colours are CSS variables so the whole look can be tuned in one place.
+   Text/background pairs below all meet WCAG AA contrast (4.5:1 or better). */
+
+:root {
+  --bg: #f3f7f7;
+  --surface: #ffffff;
+  --text: #1c2b33; /* near-black blue-grey: softer than pure black, ~14:1 on white */
+  --muted: #4a5d68; /* secondary text, ~6.9:1 on white */
+  --border: #d3dfe3;
+  --accent: #0f766e; /* calm teal; white text on it is ~5.5:1 */
+  --accent-hover: #0b5c56;
+  --accent-soft: #e2f2f0;
+  --error: #a4261b;
+  --error-bg: #fdecea;
+  --success: #166534;
+  --success-bg: #e8f5ec;
+  --radius: 10px;
+  --focus: 0 0 0 3px rgba(15, 118, 110, 0.35);
+  /* Readable system font stack: no download needed, matches each device's best UI font. */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: system-ui, sans-serif;
   margin: 0;
-  padding: 2rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem; /* 16px */
+  line-height: 1.55;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+  margin: 0 0 0.75rem;
+}
+h1 {
+  font-size: 1.6rem;
+}
+h2 {
+  font-size: 1.15rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+.centered {
+  text-align: center;
+  margin-top: 4rem;
+}
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0.4rem 0 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- messages ---- */
+.error,
+.success {
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+.success {
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+/* ---- cards and layout ---- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.page {
+  min-height: 100vh;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.user-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 14rem;
+  font-size: 0.9rem;
+}
+.brand {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 1.25rem;
+  margin: 0;
+}
+.content {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+  display: grid;
+  gap: 1rem;
+}
+.content h1 {
+  margin-bottom: 0;
+}
+
+/* ---- auth screen ---- */
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+.auth-card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 1.75rem;
+}
+.auth-card .brand {
+  font-size: 1.75rem;
+}
+.auth-card .muted {
+  margin: 0.25rem 0 1.25rem;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  margin: 1.25rem 0;
+  font-size: 0.9rem;
+}
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.google-button {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+}
+
+/* ---- forms ---- */
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 0.9rem 0 0.3rem;
+}
+input[type='email'],
+input[type='password'],
+input[type='file'] {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid #8fa3ad; /* darker than --border so the field edge is clearly visible */
+  border-radius: 8px;
+}
+input[type='file'] {
+  padding: 0.5rem;
+}
+input:focus-visible,
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-color: var(--accent);
+}
+
+/* ---- buttons: simple and clear ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px; /* comfortable touch target */
+  padding: 0.5rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.btn-secondary {
+  background: #fff;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.btn-secondary:hover {
+  background: var(--accent-soft);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-block {
+  width: 100%;
+  margin-top: 1rem;
+}
+.upload-form .btn {
+  margin-top: 0.9rem;
+}
+
+/* ---- tabs ---- */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  /* The grey baseline is an inset shadow (not a border + negative margin on the tabs):
+     the old trick made each tab stick out 2px, which showed a tiny vertical scrollbar. */
+  box-shadow: inset 0 -2px 0 var(--border);
+  overflow-x: auto; /* lets 3 tabs scroll sideways on very narrow phones */
+  overflow-y: hidden;
+}
+.auth-card .tabs {
+  margin-bottom: 0.5rem;
+}
+.tab {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab[aria-selected='true'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ---- document list ---- */
+.list-card {
+  padding: 0.5rem 1.25rem;
+}
+.empty {
+  padding: 1rem 0;
+  text-align: center;
+}
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.doc-table th {
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.doc-table td {
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.doc-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.filename {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.actions {
+  text-align: right;
+}
+
+/* Narrow screens: each table row becomes a card, with the field name shown before each value. */
+@media (max-width: 40rem) {
+  .doc-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .doc-table,
+  .doc-table tbody,
+  .doc-table tr,
+  .doc-table td {
+    display: block;
+  }
+  .doc-table tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .doc-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .doc-table td {
+    border: none;
+    padding: 0.2rem 0;
+  }
+  .doc-table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .doc-table td.filename::before {
+    display: none;
+  }
+  .actions {
+    text-align: left;
+    padding-top: 0.5rem !important;
+  }
+  .user-email {
+    display: none;
+  }
+}
+
+/* ---- account / link Google ---- */
+.account {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1.25rem;
+}
+.account summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+.account .google-button {
+  justify-content: flex-start;
 }
