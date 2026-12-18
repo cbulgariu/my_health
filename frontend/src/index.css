@@ -248,8 +248,11 @@ summary:focus-visible {
 .tabs {
   display: flex;
   gap: 0.25rem;
-  border-bottom: 2px solid var(--border);
-  overflow-x: auto;
+  /* The grey baseline is an inset shadow (not a border + negative margin on the tabs):
+     the old trick made each tab stick out 2px, which showed a tiny vertical scrollbar. */
+  box-shadow: inset 0 -2px 0 var(--border);
+  overflow-x: auto; /* lets 3 tabs scroll sideways on very narrow phones */
+  overflow-y: hidden;
 }
 .auth-card .tabs {
   margin-bottom: 0.5rem;
@@ -264,7 +267,6 @@ summary:focus-visible {
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
-  margin-bottom: -2px;
   cursor: pointer;
   white-space: nowrap;
 }
