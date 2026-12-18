@@ -8,3 +8,4 @@ argon2-cffi
 email-validator
 google-auth
 requests
+python-multipart
