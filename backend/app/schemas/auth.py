@@ -2,7 +2,7 @@ import string
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -44,3 +44,11 @@ class UserOut(BaseModel):
 class AuthOut(BaseModel):
     user: UserOut
     csrf_token: str
+
+
+class GoogleTokenRequest(BaseModel):
+    id_token: str = Field(min_length=1, max_length=4096)
+
+
+class NonceOut(BaseModel):
+    nonce: str

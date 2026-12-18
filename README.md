@@ -29,6 +29,24 @@ New migration after changing `backend/app/models.py` (`-u` avoids root-owned fil
 docker compose exec -u $(id -u):$(id -g) backend alembic revision --autogenerate -m "describe change"
 ```
 
+## Google Sign-In
+
+Uses Google Identity Services (ID-token flow). There is **no client secret**; only the public client ID is needed.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/): create/select a project.
+2. **APIs & Services → OAuth consent screen**: configure it (External). While in *Testing*, add your Google account under *Test users*. Only basic sign-in scopes (openid, email, profile) are used. No Gmail scopes.
+3. **Credentials → Create credentials → OAuth client ID → Web application**.
+4. Under **Authorized JavaScript origins** add `http://localhost:5173`. Leave redirect URIs empty.
+5. Put the client ID in `.env` as `GOOGLE_CLIENT_ID` (the frontend receives it as `VITE_GOOGLE_CLIENT_ID` through Compose), then `docker compose up -d`.
+
+## Tests
+
+```bash
+docker compose exec backend python -m pytest
+```
+
+Tests use only the `myhealth_test` database (`TEST_DATABASE_URL`, created automatically if missing). A guard aborts the run if that URL is unset, is not named `myhealth_test`, or equals the development database.
+
 Stop with `docker compose down`. Data in the `pgdata` and `uploads` volumes is kept.
 
 **Reset everything (deletes the database and uploaded files):** `docker compose down -v`

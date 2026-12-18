@@ -6,3 +6,5 @@ sqlalchemy>=2
 alembic
 argon2-cffi
 email-validator
+google-auth
+requests
