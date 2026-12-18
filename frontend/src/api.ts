@@ -1,0 +1,93 @@
+// The only place that calls fetch(). Every component goes through these functions.
+//
+// Auth model: the browser keeps the HttpOnly session cookie by itself (JavaScript can't read it).
+// For POST requests the backend also wants an X-CSRF-Token header. We keep that token in memory
+// only (not localStorage), and fetch it again from /me after a page refresh.
+
+import type { Auth, Category, DocumentItem } from './types'
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+let csrfToken = ''
+let onSessionExpired: () => void = () => {}
+
+export function setCsrfToken(token: string) {
+  csrfToken = token
+}
+
+/** App registers a callback so any 401 while logged in sends the user back to the login screen. */
+export function setSessionExpiredHandler(handler: () => void) {
+  onSessionExpired = handler
+}
+
+// FastAPI errors look like {detail: "text"} or, for validation, {detail: [{msg: "..."}]}.
+function errorMessage(body: unknown, status: number): string {
+  const detail = (body as { detail?: unknown } | null)?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail) && detail.length > 0) {
+    const msg = String((detail[0] as { msg?: string }).msg ?? '')
+    return msg.replace(/^Value error, /, '') || 'Invalid input'
+  }
+  return `Request failed (${status})`
+}
+
+async function request<T>(
+  path: string,
+  options: { method?: string; json?: unknown; form?: FormData } = {},
+): Promise<T> {
+  const method = options.method ?? 'GET'
+  const headers: Record<string, string> = {}
+  let body: BodyInit | undefined
+  if (options.json !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(options.json)
+  } else if (options.form) {
+    body = options.form // the browser sets the multipart Content-Type (with boundary) itself
+  }
+  if (method !== 'GET' && csrfToken) headers['X-CSRF-Token'] = csrfToken
+
+  const res = await fetch(path, { method, headers, body })
+  if (res.status === 204) return undefined as T
+  const data: unknown = await res.json().catch(() => null)
+  if (!res.ok) {
+    // 401 while we think we're logged in = the session expired or was revoked.
+    // (Not for Google endpoints: there a 401 means "bad Google token", not "logged out".)
+    if (res.status === 401 && csrfToken && !path.startsWith('/api/auth/google')) onSessionExpired()
+    throw new ApiError(res.status, errorMessage(data, res.status))
+  }
+  return data as T
+}
+
+// ---- auth ----
+export const getMe = () => request<Auth>('/api/auth/me')
+export const register = (email: string, password: string) =>
+  request<Auth>('/api/auth/register', { method: 'POST', json: { email, password } })
+export const login = (email: string, password: string) =>
+  request<Auth>('/api/auth/login', { method: 'POST', json: { email, password } })
+export const logout = () => request<void>('/api/auth/logout', { method: 'POST' })
+
+// ---- Google ----
+export const getGoogleNonce = () =>
+  request<{ nonce: string }>('/api/auth/google/nonce', { method: 'POST' })
+export const googleLogin = (idToken: string) =>
+  request<Auth>('/api/auth/google', { method: 'POST', json: { id_token: idToken } })
+export const googleLink = (idToken: string) =>
+  request<void>('/api/auth/google/link', { method: 'POST', json: { id_token: idToken } })
+
+// ---- documents ----
+export const listDocuments = (category: Category) =>
+  request<DocumentItem[]>(`/api/documents?category=${category}`)
+export const uploadDocument = (category: Category, file: File) => {
+  const form = new FormData()
+  form.append('category', category)
+  form.append('file', file)
+  return request<DocumentItem>('/api/documents', { method: 'POST', form })
+}
+// Downloads are a plain link: the browser sends the cookie and saves the attachment.
+export const downloadUrl = (id: string) => `/api/documents/${id}/download`
