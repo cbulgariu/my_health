@@ -1,0 +1,311 @@
+MyHealth – Learning Project Requirements
+
+1. Project purpose
+
+MyHealth is a learning project designed to help me learn:
+
+Claude Code and AI-assisted software development.
+
+Prompt engineering.
+
+Plan vs Execute workflows.
+
+Python 3.
+
+FastAPI.
+
+PostgreSQL.
+
+React and TypeScript.
+
+Git and code review.
+
+Cloud deployment.
+
+Claude Code is responsible for writing the application code. I will act as Product Owner and Code Reviewer.
+
+I will NOT write application code manually.
+
+My goals are to:
+
+Learn how to use Claude Code effectively.
+
+Learn how to write good prompts and manage implementation tasks.
+
+Understand Plan and Execute modes.
+
+Learn how to review AI-generated code.
+
+Deepen my Python, FastAPI and PostgreSQL knowledge.
+
+Learn how to deploy a modern application to the cloud using Claude Code.
+
+The project must remain intentionally small. Learning, maintainability and low token consumption are more important than implementing many features.
+
+2. Product vision
+
+MyHealth is a simple personal medical document management application.
+
+It allows users to create accounts, authenticate and store their medical documents in three categories.
+
+Each user has access only to their own documents.
+
+The application should have a clean, modern and responsive interface.
+
+It is initially a learning project, not a commercial medical platform.
+
+3. Application functionality
+
+3.1 Authentication
+
+The application must support two authentication methods.
+
+Email and password:
+
+User registration.
+
+Login.
+
+Logout.
+
+Secure password hashing.
+
+Protected API endpoints.
+
+Google Sign-In:
+
+Allow users to create a MyHealth account using their Google account.
+
+Allow existing users to sign in using Google.
+
+Use OAuth 2.0 / OpenID Connect.
+
+Validate the Google identity token on the backend.
+
+Store the Google provider identifier associated with the MyHealth user.
+
+Handle account linking carefully to prevent account takeover.
+
+Do not request Gmail API permissions.
+
+Do not access Gmail inboxes or emails.
+
+Security requirements:
+
+Secure session management.
+
+Backend authentication and authorization.
+
+Prevent duplicate accounts and unsafe account linking.
+
+Never trust frontend authentication claims without backend validation.
+
+Ensure users can only access their own documents.
+
+Store OAuth credentials in environment variables.
+
+Never commit client secrets or tokens.
+
+Support local development with Google OAuth credentials and document the Google Cloud Console configuration required.
+
+3.2 Document categories
+
+The application must have exactly three document categories:
+
+Medical laboratory tests.
+
+Medical consultations.
+
+Medical imaging.
+
+3.3 Document management
+
+For each category, users must be able to:
+
+Upload a document.
+
+View a list of uploaded documents.
+
+Download an uploaded document.
+
+The listing should display:
+
+Original filename.
+
+Category.
+
+Upload date.
+
+File size.
+
+Initially, support PDF files only unless there is a strong technical reason to recommend otherwise.
+
+Original uploaded files must be preserved.
+
+Store document metadata in PostgreSQL and document contents in filesystem/object storage.
+
+Every document must belong to an authenticated user.
+
+Users must never be able to access another user's documents.
+
+4. Future functionality – NOT part of the MVP
+
+In a future phase, we may integrate an AI assistant that can answer questions using the user's uploaded medical documents.
+
+Examples:
+
+What did my last laboratory report contain?
+
+When was my last MRI?
+
+What information is mentioned in my consultation reports?
+
+Do not implement:
+
+OCR.
+
+LLM integration.
+
+RAG.
+
+Vector databases.
+
+AI document processing.
+
+Automatic medical data extraction.
+
+Medical result interpretation.
+
+Only avoid architectural decisions that would make future integration unnecessarily difficult.
+
+5. Technology stack
+
+Preferred stack:
+
+Frontend:
+
+React.
+
+TypeScript.
+
+Vite.
+
+Backend:
+
+Python 3.
+
+FastAPI.
+
+Database:
+
+PostgreSQL.
+
+SQLAlchemy 2.
+
+Alembic.
+
+Infrastructure:
+
+Docker Compose for local development.
+
+Cloud deployment in a later milestone.
+
+Local file storage initially, with an appropriate abstraction for future cloud object storage.
+
+You may recommend simpler alternatives for supporting libraries, but do not change the main stack without explaining why.
+
+6. Architecture constraints
+
+Use a simple modular monolith.
+
+Keep frontend and backend separate.
+
+Keep business logic separate from API routes and database access.
+
+Use Python type hints.
+
+Use Pydantic validation.
+
+Use database migrations.
+
+Avoid unnecessary abstractions.
+
+Avoid overengineering.
+
+Do not introduce microservices.
+
+Do not introduce Redis, Kafka or Kubernetes.
+
+Do not introduce unnecessary dependencies.
+
+7. Security requirements
+
+Hash passwords using a secure password hashing algorithm.
+
+Protect authenticated endpoints.
+
+Validate uploaded file types and sizes.
+
+Prevent path traversal and unsafe filenames.
+
+Store files outside publicly accessible frontend directories.
+
+Verify document ownership on every download.
+
+Never trust user_id values supplied by the frontend for authorization.
+
+Never commit secrets or uploaded medical documents.
+
+Use environment variables for configuration.
+
+Validate Google authentication on the backend.
+
+Use secure cookies or another appropriately protected session mechanism.
+
+Apply CSRF protection when required by the chosen authentication architecture.
+
+8. Development and cost constraints
+
+This is a learning project with a limited Claude subscription budget.
+
+Keep tasks small and focused.
+
+Minimize unnecessary token usage.
+
+Do not perform unnecessary research.
+
+Do not generate excessive documentation.
+
+Do not install unnecessary packages.
+
+Do not implement unrequested features.
+
+Do not refactor unrelated code.
+
+Prefer the simplest solution that is technically correct.
+
+Explain important code decisions concisely.
+
+Claude Code must write the code. I will not manually write application code.
+
+9. Learning requirements
+
+For every milestone, explain:
+
+What is being implemented.
+
+Why the chosen approach is appropriate.
+
+Which Python/FastAPI/PostgreSQL/React concepts are involved.
+
+Which files were created or modified.
+
+How to test the implementation.
+
+What I should inspect during code review.
+
+Do not generate long theoretical tutorials.
+
+Explain concepts in the context of the actual code.
+
+I want to understand the implementation rather than blindly accept generated code.
