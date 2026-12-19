@@ -174,7 +174,8 @@ def test_unexpected_failure_is_hidden(client, use_llm):
     assert "secret" not in json.dumps(events)
 
 
-def test_only_one_question_at_a_time(client, use_llm):
+def test_a_question_gives_up_when_the_assistant_stays_busy(client, use_llm, monkeypatch):
+    monkeypatch.setattr(assistant_router, "MAX_WAIT_SECONDS", 0)
     h = register(client)
     use_llm(FakeLLM([TokenDelta("x")]))
     assert assistant_router._busy.acquire(blocking=False)
@@ -185,3 +186,53 @@ def test_only_one_question_at_a_time(client, use_llm):
     assert events == [{"type": "error", "text": "The assistant is busy. Try again in a moment."}]
     _, events = chat(client, h, ask())  # released: works again
     assert events[-1]["type"] == "done"
+
+
+def test_a_question_waits_for_its_turn_instead_of_failing(client, use_llm, monkeypatch):
+    import threading
+
+    monkeypatch.setattr(assistant_router, "POLL_SECONDS", 0.05)
+    h = register(client)
+    use_llm(FakeLLM([TokenDelta("Răspuns.")]))
+    assert assistant_router._busy.acquire(blocking=False)
+    threading.Timer(0.3, assistant_router._busy.release).start()  # the previous answer ends
+    _, events = chat(client, h, ask())
+    assert events[0]["type"] == "status" and "anterior" in events[0]["text"]
+    assert events[-2:] == [{"type": "token", "text": "Răspuns."}, {"type": "done", "text": ""}]
+
+
+def test_a_ping_is_sent_while_the_model_is_slow(client, use_llm, monkeypatch):
+    import time
+
+    class Slow:
+        def chat(self, messages, tools):
+            time.sleep(0.3)
+            yield TokenDelta("ok")
+
+    monkeypatch.setattr(assistant_router, "PING_SECONDS", 0.05)
+    h = register(client)
+    use_llm(Slow())
+    _, events = chat(client, h, ask())
+    assert {"type": "ping"} in events and events[-1]["type"] == "done"
+
+
+def test_lock_is_freed_when_the_browser_leaves_mid_answer(client, db, use_llm):
+    """Regression: a refresh or Stop during an answer used to leave the assistant 'busy'."""
+    import asyncio
+
+    from app.models import User
+    from app.routers.assistant import _stream
+
+    register(client)
+    user = db.query(User).one()
+    llm = FakeLLM([TokenDelta("a"), TokenDelta("b"), TokenDelta("c")])
+
+    async def leave_after_first_line():
+        stream = _stream(db, user, [{"role": "user", "content": "q"}], llm)
+        first = await anext(stream)
+        assert '"type": "token"' in first
+        assert assistant_router._busy.locked()  # held while answering
+        await stream.aclose()  # what the server does when the client disconnects
+
+    asyncio.run(leave_after_first_line())
+    assert not assistant_router._busy.locked()
