@@ -48,7 +48,18 @@ PDF only, up to `MAX_UPLOAD_MB` (default 10). Files are stored in the `uploads` 
 - `PATCH /api/documents/{id}`: edit title, date, clinic, doctor or notes (never the PDF itself)
 - `GET /api/documents/{id}/download`
 
-All require login; `POST` and `PATCH` also need the `X-CSRF-Token` header. Try it in http://localhost:8000/docs.
+## Treatments API
+
+A separate section (not a document category): treatments the person took, with dates and an optional prescription PDF (one per treatment for now; `MAX_FILES_PER_TREATMENT` in `services/treatments.py`).
+
+- `POST /api/treatments` (JSON: `name`, `start_date` (not in the future), optional `end_date`, `reason`, `dose`, `doctor`, `facility`, `notes`, `had_side_effects`)
+- `GET /api/treatments?status=ongoing|completed&q=...&on=YYYY-MM-DD` (`on` = what was I taking on that date); status is computed from the end date
+- `GET /api/treatments/{id}`, `PATCH /api/treatments/{id}`
+- `POST /api/treatments/{id}/files` (the prescription PDF), `GET .../files/{file_id}/download`, `DELETE .../files/{file_id}`
+
+Same rules as documents: login, CSRF on writes, ownership checked in every query.
+
+All document and treatment endpoints require login; writes also need the `X-CSRF-Token` header. Try it in http://localhost:8000/docs.
 
 ## Tests
 

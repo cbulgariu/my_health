@@ -3,20 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as api from './api'
 import DocumentsPage from './DocumentsPage'
-import type { Auth, DocumentItem } from './types'
+import type { DocumentItem } from './types'
 
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   listDocuments: vi.fn(),
-  logout: vi.fn(),
   googleLink: vi.fn(),
 }))
 vi.mock('./GoogleSignIn', () => ({ default: () => <div /> }))
 
-const auth: Auth = {
-  user: { id: 'u1', email: 'a@x.io', created_at: '2026-01-01T00:00:00Z' },
-  csrf_token: 'csrf',
-}
 const doc = (id: string, title: string): DocumentItem => ({
   id,
   title,
@@ -36,17 +31,16 @@ describe('DocumentsPage', () => {
     vi.mocked(api.listDocuments).mockResolvedValue([])
   })
 
-  it('loads the first category on start and shows the user email', async () => {
+  it('loads the first category on start', async () => {
     vi.mocked(api.listDocuments).mockResolvedValue([doc('d1', 'Blood count')])
-    render(<DocumentsPage auth={auth} onLoggedOut={vi.fn()} />)
+    render(<DocumentsPage />)
     expect(await screen.findByText('Blood count')).toBeInTheDocument()
     expect(api.listDocuments).toHaveBeenCalledWith('lab_test', '')
-    expect(screen.getByText('a@x.io')).toBeInTheDocument()
   })
 
   it('asks for the right category when a tab is clicked', async () => {
     const user = userEvent.setup()
-    render(<DocumentsPage auth={auth} onLoggedOut={vi.fn()} />)
+    render(<DocumentsPage />)
     await user.click(screen.getByRole('tab', { name: 'Imaging' }))
     expect(screen.getByRole('tab', { name: 'Imaging' })).toHaveAttribute('aria-selected', 'true')
     await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith('imaging', ''))
@@ -60,7 +54,7 @@ describe('DocumentsPage', () => {
         : Promise.resolve([doc('c1', 'Consultation letter')]),
     )
     const user = userEvent.setup()
-    render(<DocumentsPage auth={auth} onLoggedOut={vi.fn()} />)
+    render(<DocumentsPage />)
 
     await user.click(screen.getByRole('tab', { name: 'Consultations' }))
     expect(await screen.findByText('Consultation letter')).toBeInTheDocument()
@@ -73,7 +67,7 @@ describe('DocumentsPage', () => {
 
   it('searches after the user stops typing', async () => {
     const user = userEvent.setup()
-    render(<DocumentsPage auth={auth} onLoggedOut={vi.fn()} />)
+    render(<DocumentsPage />)
     await user.type(screen.getByRole('searchbox'), 'mri')
     await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith('lab_test', 'mri'))
     // typing three letters must not have caused three requests
@@ -83,17 +77,7 @@ describe('DocumentsPage', () => {
 
   it('shows an error if the list cannot be loaded', async () => {
     vi.mocked(api.listDocuments).mockRejectedValue(new api.ApiError(500, 'Request failed (500)'))
-    render(<DocumentsPage auth={auth} onLoggedOut={vi.fn()} />)
+    render(<DocumentsPage />)
     expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (500)')
-  })
-
-  it('logs out through the server and then leaves the page', async () => {
-    vi.mocked(api.logout).mockResolvedValue(undefined)
-    const onLoggedOut = vi.fn()
-    const user = userEvent.setup()
-    render(<DocumentsPage auth={auth} onLoggedOut={onLoggedOut} />)
-    await user.click(screen.getByRole('button', { name: 'Log out' }))
-    expect(api.logout).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1))
   })
 })

@@ -4,7 +4,15 @@
 // For POST requests the backend also wants an X-CSRF-Token header. We keep that token in memory
 // only (not localStorage), and fetch it again from /me after a page refresh.
 
-import type { Auth, Category, DocumentFields, DocumentItem } from './types'
+import type {
+  Auth,
+  Category,
+  DocumentFields,
+  DocumentItem,
+  Treatment,
+  TreatmentFields,
+  TreatmentStatus,
+} from './types'
 
 export class ApiError extends Error {
   status: number
@@ -107,3 +115,38 @@ export const updateDocument = (id: string, fields: DocumentFields) =>
   })
 // Downloads are a plain link: the browser sends the cookie and saves the attachment.
 export const downloadUrl = (id: string) => `/api/documents/${id}/download`
+
+// ---- treatments ----
+export const listTreatments = (status: TreatmentStatus | '', search: string, on: string) => {
+  const params = new URLSearchParams()
+  if (status) params.set('status', status)
+  if (search) params.set('q', search)
+  if (on) params.set('on', on)
+  return request<Treatment[]>(`/api/treatments?${params}`)
+}
+
+// Blank optional fields become null; an empty end date means "still ongoing".
+const treatmentBody = (f: TreatmentFields) => ({
+  name: f.name,
+  start_date: f.start_date,
+  end_date: f.end_date || null,
+  reason: f.reason.trim() || null,
+  dose: f.dose.trim() || null,
+  doctor: f.doctor.trim() || null,
+  facility: f.facility.trim() || null,
+  notes: f.notes.trim() || null,
+  had_side_effects: f.had_side_effects,
+})
+export const createTreatment = (fields: TreatmentFields) =>
+  request<Treatment>('/api/treatments', { method: 'POST', json: treatmentBody(fields) })
+export const updateTreatment = (id: string, fields: TreatmentFields) =>
+  request<Treatment>(`/api/treatments/${id}`, { method: 'PATCH', json: treatmentBody(fields) })
+export const addPrescription = (id: string, file: File) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request<Treatment>(`/api/treatments/${id}/files`, { method: 'POST', form })
+}
+export const removePrescription = (id: string, fileId: string) =>
+  request<void>(`/api/treatments/${id}/files/${fileId}`, { method: 'DELETE' })
+export const prescriptionUrl = (id: string, fileId: string) =>
+  `/api/treatments/${id}/files/${fileId}/download`

@@ -46,3 +46,55 @@ export type DocumentItem = {
   created_at: string
   size_bytes: number
 }
+
+// ---- treatments ----
+
+export type TreatmentStatus = 'ongoing' | 'completed'
+
+export type TreatmentFile = {
+  id: string
+  original_filename: string
+  size_bytes: number
+  created_at: string
+}
+
+export type Treatment = {
+  id: string
+  name: string
+  start_date: string
+  end_date: string | null
+  reason: string | null
+  dose: string | null
+  doctor: string | null
+  facility: string | null
+  notes: string | null
+  had_side_effects: boolean
+  created_at: string
+  status: TreatmentStatus
+  files: TreatmentFile[]
+}
+
+// The form values (strings; an empty optional one means "none").
+export type TreatmentFields = {
+  name: string
+  start_date: string
+  end_date: string
+  reason: string
+  dose: string
+  doctor: string
+  facility: string
+  notes: string
+  had_side_effects: boolean
+}
+
+export const EMPTY_TREATMENT_FIELDS: TreatmentFields = {
+  name: '',
+  start_date: '',
+  end_date: '',
+  reason: '',
+  dose: '',
+  doctor: '',
+  facility: '',
+  notes: '',
+  had_side_effects: false,
+}
