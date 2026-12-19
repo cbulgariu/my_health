@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { ApiError, uploadDocument } from './api'
+import AddPanel from './AddPanel'
 import DocumentFieldsForm from './DocumentFieldsForm'
 import { categoryLabel, EMPTY_FIELDS, type Category, type DocumentFields } from './types'
 
@@ -45,22 +46,24 @@ export default function UploadForm({ category, onUploaded }: Props) {
   }
 
   return (
-    <form className="card upload-form" onSubmit={submit}>
-      <h2>Upload to {categoryLabel(category)}</h2>
-      <label htmlFor="file">PDF file</label>
-      <input id="file" ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={onFileChange} />
-      <DocumentFieldsForm idPrefix="upload" values={fields} onChange={setFields} />
-      <div aria-live="polite">
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        {success && <p className="success">{success}</p>}
-      </div>
-      <button type="submit" className="btn btn-primary" disabled={busy}>
-        {busy ? 'Uploading…' : 'Upload'}
-      </button>
-    </form>
+    <AddPanel label="Add a document">
+      <form className="card upload-form" onSubmit={submit}>
+        <h2>Upload to {categoryLabel(category)}</h2>
+        <label htmlFor="file">PDF file</label>
+        <input id="file" ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={onFileChange} />
+        <DocumentFieldsForm idPrefix="upload" values={fields} onChange={setFields} />
+        <div aria-live="polite">
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          {success && <p className="success">{success}</p>}
+        </div>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? 'Uploading…' : 'Upload'}
+        </button>
+      </form>
+    </AddPanel>
   )
 }
