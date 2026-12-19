@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # Local language model (Ollama). Started with: docker compose --profile assistant up -d
     ollama_url: str = "http://ollama:11434"
-    ollama_model: str = "qwen3:4b"
+    ollama_model: str = "qwen3:4b-instruct"
     ollama_num_ctx: int = 8192  # Ollama's default (4096) is too small for search results + question
 
     session_days: int = 7

@@ -25,7 +25,7 @@ services:
   # The local language model for the personal assistant. Optional: it is only started with
   #   docker compose --profile assistant up -d
   # and the model is downloaded once with
-  #   docker compose exec ollama ollama pull qwen3:4b
+  #   docker compose exec ollama ollama pull qwen3:4b-instruct
   ollama:
     image: ollama/ollama:latest
     profiles: ["assistant"]
