@@ -112,6 +112,9 @@ def test_conversion_to_the_openai_format_pairs_calls_and_results():
 
 def test_the_mode_comes_from_the_environment_settings(monkeypatch):
     user = User(email="ion.popescu@x.io")
+    for name in ("online_llm_url", "online_llm_api_key", "online_llm_model", "anon_names", "anon_terms"):
+        monkeypatch.setattr(settings, name, "")  # the developer's real .env must not leak into tests
+    monkeypatch.setattr(settings, "llm_mode", "local")
     assert isinstance(get_llm(user), OllamaClient)  # default: local
 
     monkeypatch.setattr(settings, "llm_mode", "online")
@@ -131,6 +134,8 @@ def test_the_mode_comes_from_the_environment_settings(monkeypatch):
 
 
 def test_misconfigured_online_mode_shows_a_message_in_the_chat(client, monkeypatch):
+    for name in ("online_llm_url", "online_llm_api_key", "online_llm_model"):
+        monkeypatch.setattr(settings, name, "")
     monkeypatch.setattr(settings, "llm_mode", "online")
     h = register(client)
     _, events = chat(client, h, {"role": "user", "content": "q"})
