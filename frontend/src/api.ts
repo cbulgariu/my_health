@@ -150,3 +150,20 @@ export const removePrescription = (id: string, fileId: string) =>
   request<void>(`/api/treatments/${id}/files/${fileId}`, { method: 'DELETE' })
 export const prescriptionUrl = (id: string, fileId: string) =>
   `/api/treatments/${id}/files/${fileId}/download`
+
+/** Upload several prescription files, one request each. Returns a message per file that failed. */
+export async function addPrescriptions(id: string, files: File[]): Promise<string[]> {
+  const failures: string[] = []
+  for (const file of files) {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      failures.push(`${file.name}: only PDF files are accepted`)
+      continue
+    }
+    try {
+      await addPrescription(id, file)
+    } catch (err) {
+      failures.push(`${file.name}: ${err instanceof ApiError ? err.message : 'upload failed'}`)
+    }
+  }
+  return failures
+}

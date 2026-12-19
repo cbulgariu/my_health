@@ -50,12 +50,12 @@ PDF only, up to `MAX_UPLOAD_MB` (default 10). Files are stored in the `uploads` 
 
 ## Treatments API
 
-A separate section (not a document category): treatments the person took, with dates and an optional prescription PDF (one per treatment for now; `MAX_FILES_PER_TREATMENT` in `services/treatments.py`).
+A separate section (not a document category): treatments the person took, with dates and optional prescription PDFs (up to 10 per treatment; `MAX_FILES_PER_TREATMENT` in `services/treatments.py`).
 
 - `POST /api/treatments` (JSON: `name`, `start_date` (not in the future), optional `end_date`, `reason`, `dose`, `doctor`, `facility`, `notes`, `had_side_effects`)
 - `GET /api/treatments?status=ongoing|completed&q=...&on=YYYY-MM-DD` (`on` = what was I taking on that date); status is computed from the end date
 - `GET /api/treatments/{id}`, `PATCH /api/treatments/{id}`
-- `POST /api/treatments/{id}/files` (the prescription PDF), `GET .../files/{file_id}/download`, `DELETE .../files/{file_id}`
+- `POST /api/treatments/{id}/files` (one prescription PDF per request), `GET .../files/{file_id}/download`, `DELETE .../files/{file_id}`
 
 Same rules as documents: login, CSRF on writes, ownership checked in every query.
 

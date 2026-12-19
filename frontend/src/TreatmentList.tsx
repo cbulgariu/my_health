@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-import { addPrescription, ApiError, prescriptionUrl, removePrescription } from './api'
+import { addPrescriptions, ApiError, prescriptionUrl, removePrescription } from './api'
 import { formatDay, formatSize } from './format'
 import type { Treatment } from './types'
 
@@ -17,34 +17,31 @@ function dateRange(t: Treatment): string {
   return `Since ${formatDay(t.start_date)}`
 }
 
-// The prescription of one treatment: a download link and Remove, or a file picker to attach one.
-function Prescription({ treatment, onChanged }: { treatment: Treatment; onChanged: () => void }) {
+// The prescription files of one treatment: each with Download / Remove, and a file picker
+// that accepts several PDFs at once.
+function Prescriptions({ treatment, onChanged }: { treatment: Treatment; onChanged: () => void }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const file = treatment.files[0] // one prescription per treatment for now
 
   async function attach(e: ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0]
-    if (!picked) return
-    if (!picked.name.toLowerCase().endsWith('.pdf')) return setError('The prescription must be a PDF file.')
+    const input = e.target // keep it: e.target is cleared after the first await
+    const picked = Array.from(input.files ?? [])
+    if (picked.length === 0) return
     setError('')
     setBusy(true)
-    try {
-      await addPrescription(treatment.id, picked)
-      onChanged()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Upload failed')
-    } finally {
-      setBusy(false)
-    }
+    const failures = await addPrescriptions(treatment.id, picked)
+    input.value = '' // allow choosing the same file again
+    setBusy(false)
+    if (failures.length > 0) setError(failures.join(' · '))
+    onChanged() // some files may have been saved even if others failed
   }
 
-  async function remove() {
-    if (!file || !window.confirm('Remove this prescription file? The treatment stays.')) return
+  async function remove(fileId: string, name: string) {
+    if (!window.confirm(`Remove “${name}”? The treatment stays.`)) return
     setError('')
     setBusy(true)
     try {
-      await removePrescription(treatment.id, file.id)
+      await removePrescription(treatment.id, fileId)
       onChanged()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not remove the file')
@@ -55,27 +52,32 @@ function Prescription({ treatment, onChanged }: { treatment: Treatment; onChange
 
   return (
     <div className="prescription">
-      {file ? (
-        <>
-          <span className="muted">Prescription:</span>{' '}
-          <a href={prescriptionUrl(treatment.id, file.id)}>{file.original_filename}</a>{' '}
-          <span className="muted">({formatSize(file.size_bytes)})</span>{' '}
-          <button className="link-button" onClick={remove} disabled={busy}>
-            Remove
-          </button>
-        </>
-      ) : (
-        <label className="attach">
-          <span className="muted">No prescription attached. </span>
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            aria-label={`Attach a prescription to ${treatment.name}`}
-            disabled={busy}
-            onChange={attach}
-          />
-        </label>
+      {treatment.files.length > 0 && (
+        <ul className="file-list">
+          {treatment.files.map((f) => (
+            <li key={f.id}>
+              <a href={prescriptionUrl(treatment.id, f.id)}>{f.original_filename}</a>{' '}
+              <span className="muted">({formatSize(f.size_bytes)})</span>{' '}
+              <button className="link-button" disabled={busy} onClick={() => remove(f.id, f.original_filename)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+      <label className="attach">
+        <span className="muted">
+          {treatment.files.length === 0 ? 'No prescription attached. ' : 'Add more files: '}
+        </span>
+        <input
+          type="file"
+          multiple
+          accept="application/pdf,.pdf"
+          aria-label={`Attach prescription files to ${treatment.name}`}
+          disabled={busy}
+          onChange={attach}
+        />
+      </label>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -124,7 +126,7 @@ export default function TreatmentList({ items, loading, error, filtering, onEdit
               <p>{t.notes}</p>
             </details>
           )}
-          <Prescription treatment={t} onChanged={onChanged} />
+          <Prescriptions treatment={t} onChanged={onChanged} />
         </li>
       ))}
     </ul>

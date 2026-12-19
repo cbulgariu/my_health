@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { addPrescription, ApiError, createTreatment } from './api'
+import { addPrescriptions, ApiError, createTreatment } from './api'
 import TreatmentFieldsForm from './TreatmentFieldsForm'
 import { EMPTY_TREATMENT_FIELDS, type TreatmentFields } from './types'
 
@@ -16,20 +16,18 @@ export default function AddTreatmentForm({ onAdded }: { onAdded: () => void }) {
     setMessage('')
     // Keep the form now: e.currentTarget is cleared once we have awaited something.
     const form = e.currentTarget
-    const file = fileInput.current?.files?.[0]
-    if (file && !file.name.toLowerCase().endsWith('.pdf')) return setError('The prescription must be a PDF file.')
+    const files = Array.from(fileInput.current?.files ?? [])
+    const notPdf = files.find((f) => !f.name.toLowerCase().endsWith('.pdf'))
+    if (notPdf) return setError(`“${notPdf.name}” is not a PDF file.`)
 
     setBusy(true)
     try {
       const treatment = await createTreatment(fields)
       let note = `Added “${fields.name}”.`
-      if (file) {
-        try {
-          await addPrescription(treatment.id, file)
-        } catch (err) {
-          const why = err instanceof ApiError ? err.message : 'upload failed'
-          note += ` The treatment was saved, but the prescription could not be attached (${why}). You can attach it from the list.`
-        }
+      if (files.length > 0) {
+        const failures = await addPrescriptions(treatment.id, files)
+        if (failures.length > 0)
+          note += ` The treatment was saved, but some files could not be attached: ${failures.join(' · ')}. You can attach them from the list.`
       }
       setMessage(note)
       setFields(EMPTY_TREATMENT_FIELDS)
@@ -43,12 +41,16 @@ export default function AddTreatmentForm({ onAdded }: { onAdded: () => void }) {
   }
 
   return (
-    <details className="card add-treatment">
-      <summary>Add a treatment</summary>
-      <form onSubmit={submit}>
+    <details className="add-treatment">
+      {/* The summary is the clickable header of <details>; styled as a button. */}
+      <summary className="btn btn-primary add-button">
+        <span className="when-closed">+ Add a treatment</span>
+        <span className="when-open">Close</span>
+      </summary>
+      <form className="card" onSubmit={submit}>
         <TreatmentFieldsForm idPrefix="add" values={fields} onChange={setFields} />
-        <label htmlFor="add-prescription">Prescription (optional PDF)</label>
-        <input id="add-prescription" ref={fileInput} type="file" accept="application/pdf,.pdf" />
+        <label htmlFor="add-prescription">Prescription files (optional PDFs, you can pick several)</label>
+        <input id="add-prescription" ref={fileInput} type="file" multiple accept="application/pdf,.pdf" />
         <div aria-live="polite">
           {error && (
             <p role="alert" className="error">

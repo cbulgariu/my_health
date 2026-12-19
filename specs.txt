@@ -314,4 +314,4 @@ I want to understand the implementation rather than blindly accept generated cod
 
 10.1 Treatments section
 
-A separate section (not a fourth document category) where the user records treatments taken: name, start date (not in the future), optional end date, reason, dose and frequency, doctor, clinic, notes, a "had side effects" flag, and one prescription PDF per treatment. Same ownership and security rules as documents.
+A separate section (not a fourth document category) where the user records treatments taken: name, start date (not in the future), optional end date, reason, dose and frequency, doctor, clinic, notes, a "had side effects" flag, and prescription PDFs (several per treatment). Same ownership and security rules as documents.

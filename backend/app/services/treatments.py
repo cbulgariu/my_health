@@ -12,9 +12,9 @@ from app.schemas.treatments import TreatmentCreate, TreatmentStatus, TreatmentUp
 from app.services.documents import like_pattern, store_pdf
 from app.services.storage import FileStorage
 
-# One prescription per treatment for now. To allow several, raise this number: the table,
-# the API and the screens already handle a list.
-MAX_FILES_PER_TREATMENT = 1
+# How many prescription files one treatment can have. The schema and the API handle a list,
+# so changing this number is all it takes.
+MAX_FILES_PER_TREATMENT = 10
 
 
 class TreatmentNotFound(Exception):

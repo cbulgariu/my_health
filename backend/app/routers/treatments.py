@@ -84,7 +84,9 @@ def add_file(
         raise NOT_FOUND
     except treatments_service.TreatmentFileLimit:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "This treatment already has a prescription. Remove it first."
+            status.HTTP_409_CONFLICT,
+            f"A treatment can have at most {treatments_service.MAX_FILES_PER_TREATMENT} files. "
+            "Remove one first.",
         )
     except documents_service.InvalidDocument as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc))
