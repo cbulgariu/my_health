@@ -1,16 +1,10 @@
+import { today } from './format'
 import type { DocumentFields } from './types'
 
 type Props = {
   idPrefix: string // keeps input ids unique when two forms exist on the page
   values: DocumentFields
   onChange: (values: DocumentFields) => void
-}
-
-// Local "today" as YYYY-MM-DD, used as the latest selectable date.
-function today(): string {
-  const d = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 /** The descriptive fields shared by the upload form and the edit dialog. */

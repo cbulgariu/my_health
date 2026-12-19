@@ -4,6 +4,7 @@ import hashlib
 import re
 import uuid
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import PurePath
 from typing import BinaryIO
 
@@ -60,16 +61,23 @@ def _checked_chunks(file: BinaryIO, hasher, counter: dict) -> Iterator[bytes]:
         raise InvalidDocument("File is empty")
 
 
-def upload_document(
-    db: DbSession,
-    storage: FileStorage,
-    user: User,
-    category: DocumentCategory,
-    metadata: DocumentMetadata,
-    filename: str | None,
-    content_type: str | None,
-    file: BinaryIO,
-) -> Document:
+@dataclass(frozen=True)
+class StoredPdf:
+    """A PDF that passed validation and was written to storage (not yet in the database)."""
+
+    original_filename: str
+    storage_key: str
+    size_bytes: int
+    content_sha256: str
+
+
+def store_pdf(
+    storage: FileStorage, filename: str | None, content_type: str | None, file: BinaryIO
+) -> StoredPdf:
+    """Validate an uploaded PDF and save it. Shared by documents and treatment prescriptions.
+
+    The caller creates the database row and, if that fails, must delete the stored file.
+    """
     original_filename = clean_filename(filename)
     if not original_filename.lower().endswith(".pdf"):
         raise InvalidDocument("Only .pdf files are accepted")
@@ -80,7 +88,20 @@ def upload_document(
     storage_key = f"{uuid.uuid4().hex}.pdf"
     hasher, counter = hashlib.sha256(), {"size": 0}
     storage.save(storage_key, _checked_chunks(file, hasher, counter))
+    return StoredPdf(original_filename, storage_key, counter["size"], hasher.hexdigest())
 
+
+def upload_document(
+    db: DbSession,
+    storage: FileStorage,
+    user: User,
+    category: DocumentCategory,
+    metadata: DocumentMetadata,
+    filename: str | None,
+    content_type: str | None,
+    file: BinaryIO,
+) -> Document:
+    stored = store_pdf(storage, filename, content_type, file)
     document = Document(
         user_id=user.id,  # always the logged-in user, never a value sent by the client
         category=category,
@@ -89,23 +110,23 @@ def upload_document(
         facility=metadata.facility,
         doctor=metadata.doctor,
         notes=metadata.notes,
-        original_filename=original_filename,
-        storage_key=storage_key,
+        original_filename=stored.original_filename,
+        storage_key=stored.storage_key,
         content_type="application/pdf",
-        size_bytes=counter["size"],
-        content_sha256=hasher.hexdigest(),
+        size_bytes=stored.size_bytes,
+        content_sha256=stored.content_sha256,
     )
     db.add(document)
     try:
         db.commit()
     except BaseException:
         db.rollback()
-        storage.delete(storage_key)  # don't leave an orphan file without a database row
+        storage.delete(stored.storage_key)  # don't leave an orphan file without a database row
         raise
     return document
 
 
-def _like_pattern(text: str) -> str:
+def like_pattern(text: str) -> str:
     """Turn user text into a LIKE pattern. % and _ are wildcards in SQL, so escape them."""
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
@@ -118,7 +139,7 @@ def list_documents(
     if category is not None:
         query = query.where(Document.category == category)
     if search and search.strip():
-        pattern = _like_pattern(search.strip())
+        pattern = like_pattern(search.strip())
         # ILIKE = case-insensitive LIKE (PostgreSQL). Search every text field the user can see.
         query = query.where(
             or_(

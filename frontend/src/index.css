@@ -186,6 +186,7 @@ input[type='text'],
 input[type='date'],
 input[type='search'],
 input[type='file'],
+select,
 textarea {
   width: 100%;
   padding: 0.65rem 0.75rem;
@@ -217,6 +218,7 @@ textarea {
 }
 input:focus-visible,
 textarea:focus-visible,
+select:focus-visible,
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
@@ -441,4 +443,151 @@ summary:focus-visible {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+/* ---- navigation between sections ---- */
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+.nav-link {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+.nav-link:hover {
+  color: var(--text);
+}
+.nav-link[aria-current='page'] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* ---- treatments ---- */
+/* "Add a treatment": a prominent primary button that opens the form below it. */
+.add-treatment summary {
+  list-style: none; /* hide the default triangle */
+}
+.add-treatment summary::-webkit-details-marker {
+  display: none;
+}
+.add-button {
+  font-size: 1.05rem;
+  padding: 0.6rem 1.4rem;
+  box-shadow: 0 1px 2px rgba(15, 118, 110, 0.35);
+}
+.add-button:hover {
+  background: var(--accent-hover);
+}
+.add-treatment .when-open,
+.add-treatment[open] .when-closed {
+  display: none;
+}
+.add-treatment[open] .when-open {
+  display: inline;
+}
+.add-treatment[open] > .card {
+  margin-top: 0.75rem;
+}
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  margin-top: 1rem;
+}
+input[type='checkbox'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+.filters {
+  display: grid;
+  gap: 0 1rem;
+  grid-template-columns: 1fr;
+  margin-bottom: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .filters {
+    grid-template-columns: 10rem 12rem 1fr;
+  }
+}
+.treatment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.treatment {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.treatment:last-child {
+  border-bottom: none;
+}
+.treatment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.treatment-edit {
+  margin-left: auto;
+  min-height: 36px;
+}
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.badge-ongoing {
+  background: var(--accent-soft);
+  color: #0b5c56;
+}
+.badge-completed {
+  background: #e9eef1;
+  color: #3a4b55;
+}
+.badge-warning {
+  background: #fff1d6;
+  color: #7a4b00;
+}
+.prescription {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+.prescription a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.attach input[type='file'] {
+  width: auto;
+  max-width: 100%;
+  padding: 0.25rem;
+  font-size: 0.85rem;
+}
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.file-list {
+  list-style: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+}
+.file-list li {
+  padding: 0.15rem 0;
 }

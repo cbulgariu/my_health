@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -15,7 +16,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -106,6 +107,58 @@ class Document(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     original_filename: Mapped[str] = mapped_column(String(255))
     # UUID-based name of the file inside the storage backend (never the user's filename).
+    storage_key: Mapped[str] = mapped_column(String(255), unique=True)
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    content_sha256: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Treatment(Base):
+    """A treatment the user took (medication, therapy...), with its dates and prescription."""
+
+    __tablename__ = "treatments"
+    __table_args__ = (
+        CheckConstraint(
+            "end_date IS NULL OR end_date >= start_date", name="ck_treatments_end_after_start"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)  # NULL = still ongoing
+    reason: Mapped[str | None] = mapped_column(String(200))  # what it was for
+    dose: Mapped[str | None] = mapped_column(String(200))  # dose and frequency, free text
+    doctor: Mapped[str | None] = mapped_column(String(200))
+    facility: Mapped[str | None] = mapped_column(String(200))
+    notes: Mapped[str | None] = mapped_column(Text)
+    had_side_effects: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = _created_at()
+
+    # Loaded together with the treatment (one extra query for all rows, not one per row).
+    files: Mapped[list["TreatmentFile"]] = relationship(
+        lazy="selectin", order_by="TreatmentFile.created_at"
+    )
+
+
+class TreatmentFile(Base):
+    """A prescription PDF attached to a treatment. A separate table so that allowing several
+    files per treatment later is a one-line change in the service, not a migration."""
+
+    __tablename__ = "treatment_files"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    treatment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("treatments.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    original_filename: Mapped[str] = mapped_column(String(255))
     storage_key: Mapped[str] = mapped_column(String(255), unique=True)
     content_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(BigInteger)

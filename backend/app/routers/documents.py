@@ -1,15 +1,13 @@
 import uuid
-from collections.abc import Iterator
 from datetime import date
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 from sqlalchemy.orm import Session as DbSession
 
 from app.db import get_db
+from app.downloads import pdf_download
 from app.deps import get_current_user, require_csrf
 from app.models import DocumentCategory, User
 from app.schemas.documents import DocumentMetadata, DocumentOut, DocumentUpdate
@@ -86,24 +84,4 @@ def download(
         document = documents_service.get_owned_document(db, user, document_id)
     except documents_service.DocumentNotFound:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
-    try:
-        file = storage.open(document.storage_key)
-    except FileNotFoundError:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document file is missing")
-
-    def stream() -> Iterator[bytes]:
-        with file:
-            while chunk := file.read(documents_service.CHUNK_SIZE):
-                yield chunk
-
-    return StreamingResponse(
-        stream(),
-        media_type="application/pdf",
-        headers={
-            # "attachment" makes the browser download instead of rendering the file inline.
-            # filename* (RFC 5987) safely carries any characters in the original name.
-            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(document.original_filename)}",
-            "Content-Length": str(document.size_bytes),
-            "X-Content-Type-Options": "nosniff",  # the browser must not guess another type
-        },
-    )
+    return pdf_download(storage, document.storage_key, document.original_filename, document.size_bytes)

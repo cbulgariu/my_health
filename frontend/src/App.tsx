@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { getMe, setCsrfToken, setSessionExpiredHandler } from './api'
 import AuthPage from './AuthPage'
 import DocumentsPage from './DocumentsPage'
+import Header, { type View } from './Header'
+import TreatmentsPage from './TreatmentsPage'
 import type { Auth } from './types'
 
-// Two screens, no router needed: logged out -> AuthPage, logged in -> DocumentsPage.
+// Few screens, no router needed: logged out -> AuthPage; logged in -> header + one section.
 export default function App() {
   const [auth, setAuth] = useState<Auth | null>(null)
   const [checking, setChecking] = useState(true)
+  const [view, setView] = useState<View>('documents')
 
   const onAuth = useCallback((a: Auth) => {
     setCsrfToken(a.csrf_token)
@@ -17,6 +20,7 @@ export default function App() {
   const onLoggedOut = useCallback(() => {
     setCsrfToken('')
     setAuth(null)
+    setView('documents')
   }, [])
 
   useEffect(() => {
@@ -29,5 +33,11 @@ export default function App() {
   }, [onAuth, onLoggedOut])
 
   if (checking) return <p className="muted centered">Loading…</p>
-  return auth ? <DocumentsPage auth={auth} onLoggedOut={onLoggedOut} /> : <AuthPage onAuth={onAuth} />
+  if (!auth) return <AuthPage onAuth={onAuth} />
+  return (
+    <div className="page">
+      <Header auth={auth} view={view} onViewChange={setView} onLoggedOut={onLoggedOut} />
+      {view === 'documents' ? <DocumentsPage /> : <TreatmentsPage />}
+    </div>
+  )
 }

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ApiError, googleLink, listDocuments, logout } from './api'
+import { ApiError, googleLink, listDocuments } from './api'
 import DocumentList from './DocumentList'
 import GoogleSignIn from './GoogleSignIn'
 import UploadForm from './UploadForm'
 import EditDialog from './EditDialog'
-import { CATEGORIES, categoryLabel, type Auth, type Category, type DocumentItem } from './types'
+import { CATEGORIES, categoryLabel, type Category, type DocumentItem } from './types'
 
-type Props = { auth: Auth; onLoggedOut: () => void }
-
-export default function DocumentsPage({ auth, onLoggedOut }: Props) {
+export default function DocumentsPage() {
   const [category, setCategory] = useState<Category>('lab_test')
   const [reload, setReload] = useState(0) // bump to refetch the list
   const [search, setSearch] = useState('') // what the user is typing
@@ -48,14 +46,6 @@ export default function DocumentsPage({ auth, onLoggedOut }: Props) {
     }
   }, [category, query, requestKey])
 
-  async function handleLogout() {
-    try {
-      await logout()
-    } finally {
-      onLoggedOut()
-    }
-  }
-
   // ---- optional: link a Google account to this (password) account ----
   const [linkOpen, setLinkOpen] = useState(false)
   const [linkMessage, setLinkMessage] = useState('')
@@ -79,91 +69,79 @@ export default function DocumentsPage({ auth, onLoggedOut }: Props) {
   }, [])
 
   return (
-    <div className="page">
-      <header className="topbar">
-        <span className="brand">MyHealth</span>
-        <div className="topbar-right">
-          <span className="muted user-email">{auth.user.email}</span>
-          <button className="btn btn-secondary" onClick={handleLogout}>
-            Log out
+    <main className="content">
+      <h1>My documents</h1>
+
+      <div className="tabs" role="tablist" aria-label="Document categories">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c.value}
+            role="tab"
+            aria-selected={category === c.value}
+            className="tab"
+            onClick={() => setCategory(c.value)}
+          >
+            {c.label}
           </button>
-        </div>
-      </header>
+        ))}
+      </div>
 
-      <main className="content">
-        <h1>My documents</h1>
+      <UploadForm category={category} onUploaded={() => setReload((n) => n + 1)} />
+      <section className="card list-card" aria-label="Uploaded documents">
+        <label htmlFor="search" className="visually-hidden">
+          Search in {categoryLabel(category)}
+        </label>
+        <input
+          id="search"
+          type="search"
+          className="search"
+          placeholder={`Search in ${categoryLabel(category)}: title, clinic, doctor, notes…`}
+          maxLength={100}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <DocumentList
+          items={items}
+          loading={loading}
+          error={error}
+          searching={query !== ''}
+          onEdit={setEditing}
+        />
+      </section>
+      {editing && (
+        <EditDialog
+          key={editing.id}
+          doc={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null)
+            setReload((n) => n + 1)
+          }}
+        />
+      )}
 
-        <div className="tabs" role="tablist" aria-label="Document categories">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              role="tab"
-              aria-selected={category === c.value}
-              className="tab"
-              onClick={() => setCategory(c.value)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-
-        <UploadForm category={category} onUploaded={() => setReload((n) => n + 1)} />
-        <section className="card list-card" aria-label="Uploaded documents">
-          <label htmlFor="search" className="visually-hidden">
-            Search in {categoryLabel(category)}
-          </label>
-          <input
-            id="search"
-            type="search"
-            className="search"
-            placeholder={`Search in ${categoryLabel(category)}: title, clinic, doctor, notes…`}
-            maxLength={100}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <DocumentList
-            items={items}
-            loading={loading}
-            error={error}
-            searching={query !== ''}
-            onEdit={setEditing}
-          />
-        </section>
-        {editing && (
-          <EditDialog
-            key={editing.id}
-            doc={editing}
-            onClose={() => setEditing(null)}
-            onSaved={() => {
-              setEditing(null)
-              setReload((n) => n + 1)
-            }}
+      <details className="account" onToggle={(e) => setLinkOpen(e.currentTarget.open)}>
+        <summary>Link a Google account</summary>
+        <p className="muted">
+          Link your Google account to sign in with it next time. Your MyHealth email stays the
+          same.
+        </p>
+        {linkOpen && (
+          <GoogleSignIn
+            key={linkAttempt}
+            text="continue_with"
+            onCredential={onLinkCredential}
+            onError={onLinkError}
           />
         )}
-
-        <details className="account" onToggle={(e) => setLinkOpen(e.currentTarget.open)}>
-          <summary>Link a Google account</summary>
-          <p className="muted">
-            Link your Google account to sign in with it next time. Your MyHealth email stays the
-            same.
-          </p>
-          {linkOpen && (
-            <GoogleSignIn
-              key={linkAttempt}
-              text="continue_with"
-              onCredential={onLinkCredential}
-              onError={onLinkError}
-            />
+        <div aria-live="polite">
+          {linkMessage && (
+            <p role={linkIsError ? 'alert' : undefined} className={linkIsError ? 'error' : 'success'}>
+              {linkMessage}
+            </p>
           )}
-          <div aria-live="polite">
-            {linkMessage && (
-              <p role={linkIsError ? 'alert' : undefined} className={linkIsError ? 'error' : 'success'}>
-                {linkMessage}
-              </p>
-            )}
-          </div>
-        </details>
-      </main>
-    </div>
+        </div>
+      </details>
+    </main>
   )
 }
