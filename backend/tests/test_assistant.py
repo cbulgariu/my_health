@@ -6,7 +6,8 @@ import pytest
 from app.main import app
 from app.routers import assistant as assistant_router
 from app.services import assistant as agent
-from app.services.llm import LLMUnavailable, TokenDelta, ToolCall, get_llm
+from app.services.llm import LLMUnavailable, TokenDelta, ToolCall
+from app.services.llm_select import get_llm
 from tests.test_documents import register, upload
 from tests.test_text_extraction import text_pdf
 
@@ -247,3 +248,13 @@ def test_the_model_sees_the_laboratory_and_is_told_how_to_read_a_reference_range
     assert "clinică/laborator: Synevo" in result and "LDH 185 U/L <225" in result
     system = llm.calls[0][0][0]["content"]
     assert "interval de referință" in system and "<225" in system
+
+
+def test_mode_is_reported_to_the_page(client, monkeypatch):
+    from app.config import settings
+
+    assert client.get("/api/assistant/mode").status_code == 401
+    register(client)
+    assert client.get("/api/assistant/mode").json() == {"mode": "local"}
+    monkeypatch.setattr(settings, "llm_mode", "online")
+    assert client.get("/api/assistant/mode").json() == {"mode": "online"}

@@ -176,6 +176,8 @@ export async function addPrescriptions(id: string, files: File[]): Promise<strin
 
 // ---- personal assistant ----
 
+export const getAssistantMode = () => request<{ mode: 'local' | 'online' }>('/api/assistant/mode')
+
 /**
  * Ask the assistant. The answer arrives as a stream of lines (one JSON object each), so
  * `onEvent` is called as the text is produced instead of after the whole answer.
