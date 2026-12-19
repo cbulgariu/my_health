@@ -56,6 +56,10 @@ On every PDF upload (documents and prescriptions) the text is read with `pypdf` 
 docker compose exec -T backend python -m app.scripts.extract_text
 ```
 
+## Search in PDF text
+
+`GET /api/search?q=...&limit=8&sort=relevance|date` returns the pieces (chunks) of **your own** PDFs that contain the words of `q`, with the document title, date and category (or the treatment name for a prescription). It uses PostgreSQL full-text search with a Romanian config that also ignores accents (`ro_unaccent`, created by migration 0006; needs the `unaccent` extension). The words are joined with OR, so a whole question works; chunks matching more words rank higher. `sort=date` puts the newest source first ("the latest value"). This is what the assistant will call; there is no LLM yet.
+
 ## Treatments API
 
 A separate section (not a document category): treatments the person took, with dates and optional prescription PDFs (up to 10 per treatment; `MAX_FILES_PER_TREATMENT` in `services/treatments.py`).
