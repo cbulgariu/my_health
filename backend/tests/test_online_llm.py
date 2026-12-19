@@ -82,7 +82,7 @@ def test_without_a_known_name_nothing_is_sent(monkeypatch):
 
 
 def test_errors_have_clear_messages_without_the_response_body(monkeypatch):
-    for status, message in [(401, "API key"), (403, "API key"), (429, "limit"), (500, "returned an error")]:
+    for status, message in [(401, "API key"), (403, "API key"), (402, "active plan"), (429, "limit"), (500, "returned an error")]:
         monkeypatch.setattr(online_llm.requests, "post", lambda *a, s=status, **k: FakeStream(status_code=s))
         with pytest.raises(LLMUnavailable, match=message):
             list(client().chat([], []))

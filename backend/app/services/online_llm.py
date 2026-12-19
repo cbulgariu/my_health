@@ -69,6 +69,11 @@ class OnlineClient:
         with response:
             if response.status_code in (401, 403):
                 raise LLMUnavailable("The online service rejected the API key")
+            if response.status_code == 402:
+                raise LLMUnavailable(
+                    "The online service needs an active plan or budget for this key (HTTP 402). "
+                    "Activate the free plan in the provider's console"
+                )
             if response.status_code == 429:
                 raise LLMUnavailable("The online service limit was reached. Try again later")
             if not response.ok:  # the body is not shown: it may repeat parts of the request
