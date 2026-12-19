@@ -187,7 +187,7 @@ class DocumentChunk(Base):
         # Full-text index; the search query must use this exact expression (services/search.py).
         Index(
             "ix_document_chunks_fts",
-            text("to_tsvector('ro_unaccent'::regconfig, content)"),
+            text("to_tsvector('ro_unaccent'::regconfig, replace(content, '/', ' '))"),
             postgresql_using="gin",
         ),
     )
