@@ -64,7 +64,7 @@ docker compose exec -T backend python -m app.scripts.extract_text
 
 `POST /api/assistant/chat` with `{"messages": [{"role": "user", "content": "..."}]}` (the whole conversation, at most 20 messages; only `user` and `assistant` roles are accepted, the last one must be from the user). The answer is streamed as one JSON object per line: `status`, `token`, then `sources` (what the agent looked at), `done`, or `error`.
 
-A small agent runs a local model with two tools, `search_documents` (the search above) and `list_treatments`, in at most 4 rounds. The model never touches the database: tools go through the same owner-filtered services as the rest of the app, and document text is passed to the model as data, not instructions. One question is answered at a time.
+A small agent runs a local model with two tools, `search_documents` (the search above) and `list_treatments`, in at most 4 rounds. The model never touches the database: tools go through the same owner-filtered services as the rest of the app, and document text is passed to the model as data, not instructions. One question is answered at a time: a second question waits its turn (up to 2 minutes) instead of failing. While the model thinks, the stream sends a `ping` line every 2 seconds; that is how the server notices that the browser has left and frees the assistant.
 
 The model runs locally in [Ollama](https://ollama.com), so it costs nothing and your documents never leave this computer. It is optional:
 

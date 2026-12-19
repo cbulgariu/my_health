@@ -130,5 +130,6 @@ export type ChatEvent =
   | { type: 'token' | 'status' | 'error'; text: string }
   | { type: 'sources'; items: ChatSource[] }
   | { type: 'done' }
+  | { type: 'ping' } // keep-alive while the model thinks; the page ignores it
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string }
