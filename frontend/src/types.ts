@@ -2,10 +2,25 @@
 
 export type Category = 'lab_test' | 'consultation' | 'imaging'
 
-export const CATEGORIES: { value: Category; label: string }[] = [
-  { value: 'lab_test', label: 'Laboratory tests' },
-  { value: 'consultation', label: 'Consultations' },
-  { value: 'imaging', label: 'Imaging' },
+export const CATEGORIES: { value: Category; label: string; description: string }[] = [
+  {
+    value: 'lab_test',
+    label: 'Laboratory tests',
+    description:
+      'Results of blood, urine and other laboratory analyses. Add each report with the date it was taken, so you can find it and compare values over time.',
+  },
+  {
+    value: 'consultation',
+    label: 'Consultations',
+    description:
+      'Reports and letters from doctor visits: diagnoses, recommendations and follow-up plans, filed by the date of the visit.',
+  },
+  {
+    value: 'imaging',
+    label: 'Imaging',
+    description:
+      'Scans and their written reports: X-ray, ultrasound, CT, MRI and similar investigations.',
+  },
 ]
 
 export function categoryLabel(category: Category): string {

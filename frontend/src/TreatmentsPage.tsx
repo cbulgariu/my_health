@@ -51,6 +51,11 @@ export default function TreatmentsPage() {
   return (
     <main className="content">
       <h1>My treatments</h1>
+      <p className="muted section-intro-text">
+        Keep track of the medicines and therapies you take or took: when each started and ended,
+        what it was for, any side effects, and the prescription it came with. Use the date filter
+        to see what you were taking on a given day.
+      </p>
 
       <AddTreatmentForm onAdded={refresh} />
 

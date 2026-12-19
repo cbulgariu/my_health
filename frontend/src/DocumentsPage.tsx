@@ -86,6 +86,11 @@ export default function DocumentsPage() {
         ))}
       </div>
 
+      <section className="section-intro" aria-labelledby="section-title">
+        <h2 id="section-title">{categoryLabel(category)}</h2>
+        <p className="muted">{CATEGORIES.find((c) => c.value === category)?.description}</p>
+      </section>
+
       <UploadForm category={category} onUploaded={() => setReload((n) => n + 1)} />
       <section className="card list-card" aria-label="Uploaded documents">
         <label htmlFor="search" className="visually-hidden">

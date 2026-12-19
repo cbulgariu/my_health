@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { addPrescriptions, ApiError, createTreatment } from './api'
+import AddPanel from './AddPanel'
 import TreatmentFieldsForm from './TreatmentFieldsForm'
 import { EMPTY_TREATMENT_FIELDS, type TreatmentFields } from './types'
 
@@ -41,12 +42,7 @@ export default function AddTreatmentForm({ onAdded }: { onAdded: () => void }) {
   }
 
   return (
-    <details className="add-treatment">
-      {/* The summary is the clickable header of <details>; styled as a button. */}
-      <summary className="btn btn-primary add-button">
-        <span className="when-closed">+ Add a treatment</span>
-        <span className="when-open">Close</span>
-      </summary>
+    <AddPanel label="Add a treatment">
       <form className="card" onSubmit={submit}>
         <TreatmentFieldsForm idPrefix="add" values={fields} onChange={setFields} />
         <label htmlFor="add-prescription">Prescription files (optional PDFs, you can pick several)</label>
@@ -63,6 +59,6 @@ export default function AddTreatmentForm({ onAdded }: { onAdded: () => void }) {
           {busy ? 'Saving…' : 'Save treatment'}
         </button>
       </form>
-    </details>
+    </AddPanel>
   )
 }
