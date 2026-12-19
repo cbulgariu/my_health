@@ -72,7 +72,7 @@ class OnlineClient:
             if response.status_code == 402:
                 raise LLMUnavailable(
                     "The online service needs an active plan or budget for this key (HTTP 402). "
-                    "Activate the free plan in the provider's console"
+                    "Activate a plan or add a budget in the provider's console"
                 )
             if response.status_code == 429:
                 raise LLMUnavailable("The online service limit was reached. Try again later")
