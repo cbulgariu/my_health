@@ -38,7 +38,7 @@ export default function DocumentsPage() {
           setResult({
             key: requestKey,
             items: [],
-            error: e instanceof ApiError ? e.message : 'Could not load documents',
+            error: e instanceof ApiError ? e.message : 'Nu s-au putut încărca documentele',
           }),
       )
     return () => {
@@ -56,10 +56,10 @@ export default function DocumentsPage() {
     try {
       await googleLink(idToken)
       setLinkIsError(false)
-      setLinkMessage('Google account linked. You can now also sign in with Google.')
+      setLinkMessage('Contul Google a fost conectat. Te poți autentifica acum și cu Google.')
     } catch (e) {
       setLinkIsError(true)
-      setLinkMessage(e instanceof ApiError ? e.message : 'Could not link the Google account')
+      setLinkMessage(e instanceof ApiError ? e.message : 'Nu s-a putut conecta contul Google')
     }
     setLinkAttempt((n) => n + 1)
   }, [])
@@ -70,9 +70,9 @@ export default function DocumentsPage() {
 
   return (
     <main className="content">
-      <h1>My documents</h1>
+      <h1>Documentele mele</h1>
 
-      <div className="tabs" role="tablist" aria-label="Document categories">
+      <div className="tabs" role="tablist" aria-label="Categorii de documente">
         {CATEGORIES.map((c) => (
           <button
             key={c.value}
@@ -92,15 +92,15 @@ export default function DocumentsPage() {
       </section>
 
       <UploadForm category={category} onUploaded={() => setReload((n) => n + 1)} />
-      <section className="card list-card" aria-label="Uploaded documents">
+      <section className="card list-card" aria-label="Documente încărcate">
         <label htmlFor="search" className="visually-hidden">
-          Search in {categoryLabel(category)}
+          Caută în {categoryLabel(category)}
         </label>
         <input
           id="search"
           type="search"
           className="search"
-          placeholder={`Search in ${categoryLabel(category)}: title, clinic, doctor, notes…`}
+          placeholder={`Caută în ${categoryLabel(category)}: titlu, clinică, medic, observații…`}
           maxLength={100}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -126,10 +126,10 @@ export default function DocumentsPage() {
       )}
 
       <details className="account" onToggle={(e) => setLinkOpen(e.currentTarget.open)}>
-        <summary>Link a Google account</summary>
+        <summary>Conectează un cont Google</summary>
         <p className="muted">
-          Link your Google account to sign in with it next time. Your MyHealth email stays the
-          same.
+          Conectează-ți contul Google ca să te poți autentifica cu el data viitoare. Emailul tău
+          MyHealth rămâne același.
         </p>
         {linkOpen && (
           <GoogleSignIn

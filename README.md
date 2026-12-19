@@ -102,3 +102,7 @@ Tests use only the `myhealth_test` database (`TEST_DATABASE_URL`, created automa
 Stop with `docker compose down`. Data in the `pgdata` and `uploads` volumes is kept.
 
 **Reset everything (deletes the database and uploaded files):** `docker compose down -v`
+
+## Language
+
+The interface is in Romanian (dates use the `ro-RO` format) and so are the assistant's answers. Error messages that come from the backend API are still in English, by decision. The name MyHealth stays as it is.

@@ -30,7 +30,7 @@ export default function EditDialog({ doc, onClose, onSaved }: Props) {
       await updateDocument(doc.id, fields)
       onSaved()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save changes')
+      setError(err instanceof ApiError ? err.message : 'Nu s-au putut salva modificările')
       setBusy(false)
     }
   }
@@ -38,8 +38,8 @@ export default function EditDialog({ doc, onClose, onSaved }: Props) {
   return (
     <dialog ref={dialog} className="dialog" onClose={onClose} aria-labelledby="edit-title">
       <form onSubmit={submit}>
-        <h2 id="edit-title">Edit document</h2>
-        <p className="muted file-note">File: {doc.original_filename} (the PDF itself does not change)</p>
+        <h2 id="edit-title">Editează documentul</h2>
+        <p className="muted file-note">Fișier: {doc.original_filename} (PDF-ul în sine nu se schimbă)</p>
         <DocumentFieldsForm idPrefix="edit" values={fields} onChange={setFields} />
         {error && (
           <p role="alert" className="error">
@@ -48,10 +48,10 @@ export default function EditDialog({ doc, onClose, onSaved }: Props) {
         )}
         <div className="dialog-actions">
           <button type="button" className="btn btn-secondary" onClick={() => dialog.current?.close()}>
-            Cancel
+            Anulează
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? 'Se salvează…' : 'Salvează'}
           </button>
         </div>
       </form>

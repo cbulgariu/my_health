@@ -19,33 +19,33 @@ export default function AddTreatmentForm({ onAdded }: { onAdded: () => void }) {
     const form = e.currentTarget
     const files = Array.from(fileInput.current?.files ?? [])
     const notPdf = files.find((f) => !f.name.toLowerCase().endsWith('.pdf'))
-    if (notPdf) return setError(`“${notPdf.name}” is not a PDF file.`)
+    if (notPdf) return setError(`„${notPdf.name}” nu este un fișier PDF.`)
 
     setBusy(true)
     try {
       const treatment = await createTreatment(fields)
-      let note = `Added “${fields.name}”.`
+      let note = `Am adăugat „${fields.name}”.`
       if (files.length > 0) {
         const failures = await addPrescriptions(treatment.id, files)
         if (failures.length > 0)
-          note += ` The treatment was saved, but some files could not be attached: ${failures.join(' · ')}. You can attach them from the list.`
+          note += ` Tratamentul a fost salvat, dar unele fișiere nu au putut fi atașate: ${failures.join(' · ')}. Le poți atașa din listă.`
       }
       setMessage(note)
       setFields(EMPTY_TREATMENT_FIELDS)
       form.reset()
       onAdded()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save the treatment')
+      setError(err instanceof ApiError ? err.message : 'Nu s-a putut salva tratamentul')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <AddPanel label="Add a treatment">
+    <AddPanel label="Adaugă un tratament">
       <form className="card" onSubmit={submit}>
         <TreatmentFieldsForm idPrefix="add" values={fields} onChange={setFields} />
-        <label htmlFor="add-prescription">Prescription files (optional PDFs, you can pick several)</label>
+        <label htmlFor="add-prescription">Rețete (PDF-uri opționale, poți alege mai multe)</label>
         <input id="add-prescription" ref={fileInput} type="file" multiple accept="application/pdf,.pdf" />
         <div aria-live="polite">
           {error && (
@@ -56,7 +56,7 @@ export default function AddTreatmentForm({ onAdded }: { onAdded: () => void }) {
           {message && <p className="success">{message}</p>}
         </div>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Saving…' : 'Save treatment'}
+          {busy ? 'Se salvează…' : 'Salvează tratamentul'}
         </button>
       </form>
     </AddPanel>

@@ -6,7 +6,7 @@ import type { Auth } from './types'
 type Mode = 'login' | 'register'
 
 function messageOf(e: unknown): string {
-  return e instanceof ApiError || e instanceof Error ? e.message : 'Something went wrong'
+  return e instanceof ApiError || e instanceof Error ? e.message : 'Ceva nu a mers bine'
 }
 
 export default function AuthPage({ onAuth }: { onAuth: (auth: Auth) => void }) {
@@ -47,9 +47,9 @@ export default function AuthPage({ onAuth }: { onAuth: (auth: Auth) => void }) {
     <main className="auth-page">
       <div className="card auth-card">
         <h1 className="brand">MyHealth</h1>
-        <p className="muted">Your medical documents, in one private place.</p>
+        <p className="muted">Documentele tale medicale, într-un singur loc privat.</p>
 
-        <div className="tabs" role="tablist" aria-label="Sign in or create an account">
+        <div className="tabs" role="tablist" aria-label="Autentificare sau creare de cont">
           {(['login', 'register'] as const).map((m) => (
             <button
               key={m}
@@ -61,7 +61,7 @@ export default function AuthPage({ onAuth }: { onAuth: (auth: Auth) => void }) {
                 setError('')
               }}
             >
-              {m === 'login' ? 'Log in' : 'Create account'}
+              {m === 'login' ? 'Autentificare' : 'Creează cont'}
             </button>
           ))}
         </div>
@@ -77,7 +77,7 @@ export default function AuthPage({ onAuth }: { onAuth: (auth: Auth) => void }) {
             onChange={(e) => setEmail(e.target.value)}
           />
 
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">Parolă</label>
           <input
             id="password"
             type="password"
@@ -88,8 +88,8 @@ export default function AuthPage({ onAuth }: { onAuth: (auth: Auth) => void }) {
           />
           {mode === 'register' && (
             <p className="hint">
-              At least 6 characters with an uppercase letter, a lowercase letter, a digit and a
-              punctuation mark.
+              Cel puțin 6 caractere, cu o literă mare, o literă mică, o cifră și un semn de
+              punctuație.
             </p>
           )}
 
@@ -102,12 +102,12 @@ export default function AuthPage({ onAuth }: { onAuth: (auth: Auth) => void }) {
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
+            {busy ? 'Așteaptă…' : mode === 'login' ? 'Autentificare' : 'Creează cont'}
           </button>
         </form>
 
         <div className="divider">
-          <span>or</span>
+          <span>sau</span>
         </div>
         <GoogleSignIn
           key={googleAttempt}

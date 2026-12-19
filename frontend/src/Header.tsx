@@ -11,9 +11,9 @@ type Props = {
 }
 
 const SECTIONS: { view: View; label: string }[] = [
-  { view: 'documents', label: 'Documents' },
-  { view: 'treatments', label: 'Treatments' },
-  { view: 'assistant', label: 'Personal assistant' },
+  { view: 'documents', label: 'Documente' },
+  { view: 'treatments', label: 'Tratamente' },
+  { view: 'assistant', label: 'Asistent personal' },
 ]
 
 /** Top bar shown on every logged-in screen: brand, section navigation, user and logout. */
@@ -29,7 +29,7 @@ export default function Header({ auth, view, onViewChange, onLoggedOut }: Props)
   return (
     <header className="topbar">
       <span className="brand">MyHealth</span>
-      <nav className="nav" aria-label="Sections">
+      <nav className="nav" aria-label="Secțiuni">
         {SECTIONS.map((s) => (
           <button
             key={s.view}
@@ -44,7 +44,7 @@ export default function Header({ auth, view, onViewChange, onLoggedOut }: Props)
       <div className="topbar-right">
         <span className="muted user-email">{auth.user.email}</span>
         <button className="btn btn-secondary" onClick={handleLogout}>
-          Log out
+          Deconectare
         </button>
       </div>
     </header>

@@ -38,7 +38,7 @@ export default function TreatmentsPage() {
           setResult({
             key: requestKey,
             items: [],
-            error: e instanceof ApiError ? e.message : 'Could not load treatments',
+            error: e instanceof ApiError ? e.message : 'Nu s-au putut încărca tratamentele',
           }),
       )
     return () => {
@@ -50,35 +50,35 @@ export default function TreatmentsPage() {
 
   return (
     <main className="content">
-      <h1>My treatments</h1>
+      <h1>Tratamentele mele</h1>
       <p className="muted section-intro-text">
-        Keep track of the medicines and therapies you take or took: when each started and ended,
-        what it was for, any side effects, and the prescription it came with. Use the date filter
-        to see what you were taking on a given day.
+        Ține evidența medicamentelor și terapiilor pe care le iei sau le-ai luat: când a început și
+        s-a terminat fiecare, pentru ce a fost, eventualele reacții adverse și rețeta aferentă.
+        Folosește filtrul de dată ca să vezi ce luai într-o anumită zi.
       </p>
 
       <AddTreatmentForm onAdded={refresh} />
 
-      <section className="card list-card" aria-label="Treatments">
+      <section className="card list-card" aria-label="Tratamente">
         <div className="filters">
           <div>
-            <label htmlFor="t-status">Status</label>
+            <label htmlFor="t-status">Stare</label>
             <select id="t-status" value={status} onChange={(e) => setStatus(e.target.value as TreatmentStatus | '')}>
-              <option value="">All</option>
-              <option value="ongoing">Ongoing</option>
-              <option value="completed">Completed</option>
+              <option value="">Toate</option>
+              <option value="ongoing">În curs</option>
+              <option value="completed">Încheiate</option>
             </select>
           </div>
           <div>
-            <label htmlFor="t-on">Taking on date</label>
+            <label htmlFor="t-on">Luate la data</label>
             <input id="t-on" type="date" max={today()} value={onDate} onChange={(e) => setOnDate(e.target.value)} />
           </div>
           <div className="filter-search">
-            <label htmlFor="t-search">Search</label>
+            <label htmlFor="t-search">Caută</label>
             <input
               id="t-search"
               type="search"
-              placeholder="Name, reason, dose, doctor, notes…"
+              placeholder="Nume, motiv, doză, medic, observații…"
               maxLength={100}
               value={search}
               onChange={(e) => setSearch(e.target.value)}

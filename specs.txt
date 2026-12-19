@@ -323,3 +323,7 @@ The text of each uploaded PDF is extracted and stored in chunks, per user. PDFs 
 10.3 Personal assistant
 
 A chat agent answers questions from the user's own extracted PDF text and treatments, in Romanian. It uses a local model (Ollama): no paid API, no data sent to a third party. The model has no direct database access, only two owner-filtered tools. It does not give diagnoses.
+
+10.4 Language
+
+The user interface is in Romanian. Messages returned by the backend API stay in English.

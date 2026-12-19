@@ -29,7 +29,7 @@ describe('Header', () => {
     const onLoggedOut = vi.fn()
     const user = userEvent.setup()
     render(<Header auth={auth} view="documents" onViewChange={vi.fn()} onLoggedOut={onLoggedOut} />)
-    await user.click(screen.getByRole('button', { name: 'Log out' }))
+    await user.click(screen.getByRole('button', { name: 'Deconectare' }))
     expect(api.logout).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(onLoggedOut).toHaveBeenCalledTimes(1))
   })

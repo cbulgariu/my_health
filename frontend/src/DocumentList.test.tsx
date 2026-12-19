@@ -21,13 +21,13 @@ const doc = (over: Partial<DocumentItem> = {}): DocumentItem => ({
 
 const props = { loading: false, error: '', searching: false, onEdit: vi.fn() }
 const day = (y: number, m: number, d: number) =>
-  new Date(y, m - 1, d).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  new Date(y, m - 1, d).toLocaleDateString('ro-RO', { year: 'numeric', month: 'short', day: 'numeric' })
 
 describe('DocumentList', () => {
   it('shows what the user needs to recognise a document', () => {
     render(<DocumentList {...props} items={[doc()]} />)
     const row = screen.getByText('Brain MRI').closest('tr')!
-    expect(within(row).getByText(/Imaging · scan_0231\.pdf/)).toBeInTheDocument()
+    expect(within(row).getByText(/Imagistică · scan_0231\.pdf/)).toBeInTheDocument()
     expect(within(row).getByText('Regina Maria')).toBeInTheDocument()
     expect(within(row).getByText('Dr. Popescu')).toBeInTheDocument()
     expect(within(row).getByText('1.5 KB')).toBeInTheDocument()
@@ -54,9 +54,9 @@ describe('DocumentList', () => {
 
   it('shows notes only when there are some', () => {
     const { rerender } = render(<DocumentList {...props} items={[doc()]} />)
-    expect(screen.queryByText('Notes')).not.toBeInTheDocument()
+    expect(screen.queryByText('Observații')).not.toBeInTheDocument()
     rerender(<DocumentList {...props} items={[doc({ notes: 'Follow up in 6 months' })]} />)
-    expect(screen.getByText('Notes')).toBeInTheDocument()
+    expect(screen.getByText('Observații')).toBeInTheDocument()
     expect(screen.getByText('Follow up in 6 months')).toBeInTheDocument()
   })
 
@@ -69,21 +69,21 @@ describe('DocumentList', () => {
     const onEdit = vi.fn()
     const item = doc()
     render(<DocumentList {...props} items={[item]} onEdit={onEdit} />)
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('href', '/api/documents/doc-1/download')
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('link', { name: 'Descarcă' })).toHaveAttribute('href', '/api/documents/doc-1/download')
+    await userEvent.click(screen.getByRole('button', { name: 'Editează' }))
     expect(onEdit).toHaveBeenCalledWith(item)
   })
 
   it('has separate empty messages for "nothing yet" and "no search match"', () => {
     const { rerender } = render(<DocumentList {...props} items={[]} />)
-    expect(screen.getByText('No documents in this category yet.')).toBeInTheDocument()
+    expect(screen.getByText('Nu există încă documente în această categorie.')).toBeInTheDocument()
     rerender(<DocumentList {...props} items={[]} searching />)
-    expect(screen.getByText('No documents match your search.')).toBeInTheDocument()
+    expect(screen.getByText('Niciun document nu corespunde căutării.')).toBeInTheDocument()
   })
 
   it('shows loading and error states', () => {
     const { rerender } = render(<DocumentList {...props} items={[]} loading />)
-    expect(screen.getByText('Loading…')).toBeInTheDocument()
+    expect(screen.getByText('Se încarcă…')).toBeInTheDocument()
     rerender(<DocumentList {...props} items={[]} error="Could not load documents" />)
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load documents')
   })
@@ -98,6 +98,6 @@ describe('DocumentList', () => {
         onEdit={vi.fn()}
       />,
     )
-    expect(screen.getAllByText('No readable text')).toHaveLength(1)
+    expect(screen.getAllByText('Fără text lizibil')).toHaveLength(1)
   })
 })

@@ -14,7 +14,7 @@ type Props = {
 
 function dateRange(t: Treatment): string {
   if (t.end_date) return `${formatDay(t.start_date)} – ${formatDay(t.end_date)}`
-  return `Since ${formatDay(t.start_date)}`
+  return `Din ${formatDay(t.start_date)}`
 }
 
 // The prescription files of one treatment: each with Download / Remove, and a file picker
@@ -37,14 +37,14 @@ function Prescriptions({ treatment, onChanged }: { treatment: Treatment; onChang
   }
 
   async function remove(fileId: string, name: string) {
-    if (!window.confirm(`Remove “${name}”? The treatment stays.`)) return
+    if (!window.confirm(`Ștergi „${name}”? Tratamentul rămâne.`)) return
     setError('')
     setBusy(true)
     try {
       await removePrescription(treatment.id, fileId)
       onChanged()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not remove the file')
+      setError(err instanceof ApiError ? err.message : 'Nu s-a putut șterge fișierul')
     } finally {
       setBusy(false)
     }
@@ -59,12 +59,12 @@ function Prescriptions({ treatment, onChanged }: { treatment: Treatment; onChang
               <a href={prescriptionUrl(treatment.id, f.id)}>{f.original_filename}</a>{' '}
               <span className="muted">({formatSize(f.size_bytes)})</span>{' '}
               {!f.has_text && (
-                <span className="badge badge-warning" title="No readable text: the assistant cannot read this file.">
-                  No readable text
+                <span className="badge badge-warning" title="Fără text lizibil: asistentul nu poate citi acest fișier.">
+                  Fără text lizibil
                 </span>
               )}{' '}
               <button className="link-button" disabled={busy} onClick={() => remove(f.id, f.original_filename)}>
-                Remove
+                Șterge
               </button>
             </li>
           ))}
@@ -72,13 +72,13 @@ function Prescriptions({ treatment, onChanged }: { treatment: Treatment; onChang
       )}
       <label className="attach">
         <span className="muted">
-          {treatment.files.length === 0 ? 'No prescription attached. ' : 'Add more files: '}
+          {treatment.files.length === 0 ? 'Nicio rețetă atașată. ' : 'Adaugă mai multe fișiere: '}
         </span>
         <input
           type="file"
           multiple
           accept="application/pdf,.pdf"
-          aria-label={`Attach prescription files to ${treatment.name}`}
+          aria-label={`Atașează rețete la ${treatment.name}`}
           disabled={busy}
           onChange={attach}
         />
@@ -99,11 +99,11 @@ export default function TreatmentList({ items, loading, error, filtering, onEdit
         {error}
       </p>
     )
-  if (loading) return <p className="muted">Loading…</p>
+  if (loading) return <p className="muted">Se încarcă…</p>
   if (items.length === 0)
     return (
       <p className="muted empty">
-        {filtering ? 'No treatments match these filters.' : 'No treatments yet. Add one above.'}
+        {filtering ? 'Niciun tratament nu corespunde filtrelor.' : 'Nu există încă tratamente. Adaugă unul mai sus.'}
       </p>
     )
 
@@ -113,21 +113,21 @@ export default function TreatmentList({ items, loading, error, filtering, onEdit
         <li key={t.id} className="treatment">
           <div className="treatment-head">
             <span className="doc-title">{t.name}</span>
-            <span className={`badge badge-${t.status}`}>{t.status === 'ongoing' ? 'Ongoing' : 'Completed'}</span>
-            {t.had_side_effects && <span className="badge badge-warning">Side effects</span>}
+            <span className={`badge badge-${t.status}`}>{t.status === 'ongoing' ? 'În curs' : 'Încheiat'}</span>
+            {t.had_side_effects && <span className="badge badge-warning">Reacții adverse</span>}
             <button className="btn btn-secondary treatment-edit" onClick={() => onEdit(t)}>
-              Edit
+              Editează
             </button>
           </div>
           <div className="doc-sub">{dateRange(t)}</div>
-          {t.reason && <div>For: {t.reason}</div>}
-          {t.dose && <div>Dose: {t.dose}</div>}
+          {t.reason && <div>Pentru: {t.reason}</div>}
+          {t.dose && <div>Doză: {t.dose}</div>}
           {(t.doctor || t.facility) && (
             <div className="muted">{[t.doctor, t.facility].filter(Boolean).join(' · ')}</div>
           )}
           {t.notes && (
             <details className="doc-notes">
-              <summary>Notes</summary>
+              <summary>Observații</summary>
               <p>{t.notes}</p>
             </details>
           )}

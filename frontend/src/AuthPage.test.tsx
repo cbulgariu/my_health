@@ -22,7 +22,7 @@ const auth: Auth = {
 
 async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>, button: string) {
   await user.type(screen.getByLabelText('Email'), 'a@x.io')
-  await user.type(screen.getByLabelText('Password'), 'Abcdef1!')
+  await user.type(screen.getByLabelText('Parolă'), 'Abcdef1!')
   await user.click(screen.getByRole('button', { name: button }))
 }
 
@@ -35,8 +35,8 @@ describe('AuthPage', () => {
     const user = userEvent.setup()
     render(<AuthPage onAuth={onAuth} />)
 
-    // "Log in" is both a tab and the submit button: pick the submit button.
-    await fillAndSubmit(user, 'Log in')
+    // "Autentificare" is both a tab and the submit button: pick the submit button.
+    await fillAndSubmit(user, 'Autentificare')
     expect(api.login).toHaveBeenCalledWith('a@x.io', 'Abcdef1!')
     expect(onAuth).toHaveBeenCalledWith(auth)
   })
@@ -47,7 +47,7 @@ describe('AuthPage', () => {
     const user = userEvent.setup()
     render(<AuthPage onAuth={onAuth} />)
 
-    await fillAndSubmit(user, 'Log in')
+    await fillAndSubmit(user, 'Autentificare')
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password')
     expect(onAuth).not.toHaveBeenCalled()
   })
@@ -58,11 +58,11 @@ describe('AuthPage', () => {
     const user = userEvent.setup()
     render(<AuthPage onAuth={onAuth} />)
 
-    expect(screen.queryByText(/uppercase letter/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Create account' }))
-    expect(screen.getByText(/uppercase letter/)).toBeInTheDocument()
+    expect(screen.queryByText(/literă mare/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Creează cont' }))
+    expect(screen.getByText(/literă mare/)).toBeInTheDocument()
 
-    await fillAndSubmit(user, 'Create account')
+    await fillAndSubmit(user, 'Creează cont')
     expect(api.register).toHaveBeenCalledWith('a@x.io', 'Abcdef1!')
     expect(onAuth).toHaveBeenCalledWith(auth)
   })
@@ -72,9 +72,9 @@ describe('AuthPage', () => {
     const user = userEvent.setup()
     render(<AuthPage onAuth={vi.fn()} />)
 
-    await fillAndSubmit(user, 'Log in')
+    await fillAndSubmit(user, 'Autentificare')
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'Create account' }))
+    await user.click(screen.getByRole('tab', { name: 'Creează cont' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

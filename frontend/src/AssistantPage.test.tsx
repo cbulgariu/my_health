@@ -30,13 +30,13 @@ describe('AssistantPage', () => {
     )
     const user = userEvent.setup()
     render(<AssistantPage />)
-    await user.type(screen.getByLabelText('Your question'), 'Care e TGO?')
-    await user.click(screen.getByRole('button', { name: 'Send' }))
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'Care e TGO?')
+    await user.click(screen.getByRole('button', { name: 'Trimite' }))
 
     expect(await screen.findByText('TGO este 25 U/L.')).toBeInTheDocument()
     expect(screen.getByText('Care e TGO?')).toBeInTheDocument()
     expect(screen.getByText('Analize noiembrie')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled() // input is empty again
+    expect(screen.getByRole('button', { name: 'Trimite' })).toBeDisabled() // input is empty again
   })
 
   it('sends the whole conversation with the next question', async () => {
@@ -44,9 +44,9 @@ describe('AssistantPage', () => {
     answerWith({ type: 'token', text: 'A doua.' }, { type: 'done' })
     const user = userEvent.setup()
     render(<AssistantPage />)
-    await user.type(screen.getByLabelText('Your question'), 'Una{Enter}') // Enter sends
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'Una{Enter}') // Enter sends
     await screen.findByText('Prima.')
-    await user.type(screen.getByLabelText('Your question'), 'Doua{Enter}')
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'Doua{Enter}')
     await screen.findByText('A doua.')
     expect(vi.mocked(api.streamChat).mock.calls[1][0]).toEqual([
       { role: 'user', content: 'Una' },
@@ -58,9 +58,9 @@ describe('AssistantPage', () => {
   it('Shift+Enter adds a line instead of sending', async () => {
     const user = userEvent.setup()
     render(<AssistantPage />)
-    await user.type(screen.getByLabelText('Your question'), 'a{Shift>}{Enter}{/Shift}b')
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'a{Shift>}{Enter}{/Shift}b')
     expect(api.streamChat).not.toHaveBeenCalled()
-    expect(screen.getByLabelText('Your question')).toHaveValue('a\nb')
+    expect(screen.getByLabelText('Întrebarea ta')).toHaveValue('a\nb')
   })
 
   it('shows an error from the assistant, and from a failed request', async () => {
@@ -68,9 +68,9 @@ describe('AssistantPage', () => {
     vi.mocked(api.streamChat).mockRejectedValueOnce(new api.ApiError(422, 'Invalid input'))
     const user = userEvent.setup()
     render(<AssistantPage />)
-    await user.type(screen.getByLabelText('Your question'), 'x{Enter}')
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'x{Enter}')
     expect(await screen.findByRole('alert')).toHaveTextContent('The assistant is not running.')
-    await user.type(screen.getByLabelText('Your question'), 'y{Enter}')
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'y{Enter}')
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2))
     expect(screen.getAllByRole('alert')[1]).toHaveTextContent('Invalid input')
   })
@@ -81,9 +81,9 @@ describe('AssistantPage', () => {
     render(<AssistantPage />)
     await user.click(screen.getByRole('button', { name: /ultima valoare pentru TGO/ }))
     expect(await screen.findByText('Răspuns.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'New conversation' }))
+    await user.click(screen.getByRole('button', { name: 'Conversație nouă' }))
     expect(screen.queryByText('Răspuns.')).not.toBeInTheDocument()
-    expect(screen.getByText('Try one of these questions:')).toBeInTheDocument()
+    expect(screen.getByText('Încearcă una dintre aceste întrebări:')).toBeInTheDocument()
   })
 
   it('cuts long history to what the server accepts', async () => {
@@ -91,7 +91,7 @@ describe('AssistantPage', () => {
     for (let i = 0; i < 12; i++) answerWith({ type: 'token', text: long + 'overflow' }, { type: 'done' })
     const user = userEvent.setup()
     render(<AssistantPage />)
-    const box = screen.getByLabelText('Your question')
+    const box = screen.getByLabelText('Întrebarea ta')
     for (let i = 0; i < 12; i++) {
       await user.type(box, 'q{Enter}')
       await waitFor(() => expect(api.streamChat).toHaveBeenCalledTimes(i + 1))
