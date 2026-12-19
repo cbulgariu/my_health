@@ -33,7 +33,7 @@ function toTurns(messages: Message[]): ChatTurn[] {
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_QUESTION) }))
 }
 
-export default function AssistantPage() {
+export default function AssistantPage({ visible = true }: { visible?: boolean }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -44,8 +44,9 @@ export default function AssistantPage() {
 
   useEffect(() => () => abort.current?.abort(), []) // leaving the page stops the answer
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' })
-  }, [messages, status])
+    // Also when the tab is shown again: a hidden element forgets its scroll position.
+    if (visible) end.current?.scrollIntoView?.({ block: 'end' })
+  }, [messages, status, visible])
 
   async function ask(question: string) {
     const text = question.trim()
@@ -106,8 +107,8 @@ export default function AssistantPage() {
       <h1>Asistent personal</h1>
       <p className="muted section-intro-text">
         Pune întrebări despre propriile tale documente, de exemplu ultima valoare a unei analize sau ce spunea
-        un raport de consultație. Asistentul citește textul PDF-urilor încărcate și tratamentele tale.
-        Rulează pe acest calculator: nimic nu este trimis către un serviciu extern.
+        un raport de consultație. Asistentul citește textul PDF-urilor încărcate și tratamentele tale. Rulează
+        pe acest calculator: nimic nu este trimis către un serviciu extern.
       </p>
       <p className="notice" role="note">
         Nu este medic și poate greși. Verifică fiecare valoare în documentul original. PDF-urile marcate „Fără

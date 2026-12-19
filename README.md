@@ -50,7 +50,7 @@ PDF only, up to `MAX_UPLOAD_MB` (default 10). Files are stored in the `uploads` 
 
 ## Text extraction (groundwork for the assistant)
 
-On every PDF upload (documents and prescriptions) the text is read with `pypdf` and stored in `document_chunks`, in the same transaction as the upload. A PDF without readable text (for example a scan: there is no OCR) is saved normally and flagged `has_text: false`; the UI shows "No readable text". Limits: 200 pages and 500,000 characters per file. Files uploaded earlier are processed once with:
+On every PDF upload (documents and prescriptions) the text is read with `pypdf` and stored in `document_chunks`, in the same transaction as the upload. A PDF without readable text (for example a scan: there is no OCR) is saved normally and flagged `has_text: false`; the UI shows "No readable text". Limits: 200 pages and 500,000 characters per file. The text is read in pypdf's "layout" mode, which keeps a table row together (name, then value, then unit); the default mode could put the value glued before the name ("185LDH"), which made "LDH" unsearchable. Files uploaded earlier are processed once with the command below; add `--all` to re-read everything after the extraction changes:
 
 ```
 docker compose exec -T backend python -m app.scripts.extract_text

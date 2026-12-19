@@ -101,4 +101,16 @@ describe('AssistantPage', () => {
     expect(last).toHaveLength(20) // 23 messages so far: only the newest 20
     expect(last.every((t) => t.content.length <= 2000)).toBe(true)
   })
+
+  it('keeps the conversation when the page is hidden and shown again (as when changing tabs)', async () => {
+    answerWith({ type: 'token', text: 'Răspuns păstrat.' }, { type: 'done' })
+    const user = userEvent.setup()
+    const { rerender } = render(<AssistantPage visible />)
+    await user.type(screen.getByLabelText('Întrebarea ta'), 'Salut{Enter}')
+    await screen.findByText('Răspuns păstrat.')
+    rerender(<AssistantPage visible={false} />)
+    rerender(<AssistantPage visible />)
+    expect(screen.getByText('Salut')).toBeInTheDocument()
+    expect(screen.getByText('Răspuns păstrat.')).toBeInTheDocument()
+  })
 })
