@@ -103,3 +103,25 @@ def test_chunk_must_have_exactly_one_source(db, client):
     with pytest.raises(IntegrityError):
         db.commit()
     db.rollback()
+
+
+def test_a_table_row_stays_on_one_line_and_column_gaps_are_squeezed():
+    """The "layout" mode pads columns with long runs of spaces; we squeeze them to one.
+
+    (The value-before-name problem of the plain mode, "185LDH", was checked on a real lab
+    report; a hand-made PDF does not reproduce it reliably, so it is not tested here.)
+    """
+    content = "BT /F1 12 Tf 1 0 0 1 72 700 Tm (LDH) Tj 1 0 0 1 400 700 Tm (185) Tj 1 0 0 1 460 700 Tm (U/L) Tj ET"
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        "/Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(content)} >>\nstream\n{content}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = "%PDF-1.4\n" + "".join(f"{i} 0 obj\n{b}\nendobj\n" for i, b in enumerate(objects, 1))
+    pdf = (out + "trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n0\n%%EOF").encode()
+    text = extract_text(io.BytesIO(pdf))
+    assert "LDH 185 U/L" in text
+    assert "  " not in text

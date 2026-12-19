@@ -40,7 +40,11 @@ export default function App() {
       <Header auth={auth} view={view} onViewChange={setView} onLoggedOut={onLoggedOut} />
       {view === 'documents' && <DocumentsPage />}
       {view === 'treatments' && <TreatmentsPage />}
-      {view === 'assistant' && <AssistantPage />}
+      {/* Always mounted, only hidden: leaving the tab must not lose the conversation (or stop an
+          answer that is still arriving). It is cleared on log out, when this whole screen goes. */}
+      <div hidden={view !== 'assistant'}>
+        <AssistantPage visible={view === 'assistant'} />
+      </div>
     </div>
   )
 }

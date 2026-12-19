@@ -1,8 +1,14 @@
 """One-off: read the text of PDFs uploaded before text extraction existed.
 
 Run:  docker compose exec -T backend python -m app.scripts.extract_text
-Safe to run again: it only touches files that have no chunks yet, and replaces them if so.
+Safe to run again: it only touches files that have no chunks yet.
+
+After the extraction itself changes (for example the move to the "layout" mode), re-read
+everything, replacing the old chunks:
+      docker compose exec -T backend python -m app.scripts.extract_text --all
 """
+
+import sys
 
 from sqlalchemy import select
 
@@ -16,8 +22,9 @@ def main() -> None:
     storage = get_storage()
     done = skipped = 0
     with SessionLocal() as db:
-        indexed_docs = set(db.scalars(select(DocumentChunk.document_id).distinct()))
-        indexed_rx = set(db.scalars(select(DocumentChunk.treatment_file_id).distinct()))
+        redo_all = "--all" in sys.argv
+        indexed_docs = set() if redo_all else set(db.scalars(select(DocumentChunk.document_id).distinct()))
+        indexed_rx = set() if redo_all else set(db.scalars(select(DocumentChunk.treatment_file_id).distinct()))
         for doc in db.scalars(select(Document)):
             if doc.id in indexed_docs:
                 continue

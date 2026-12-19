@@ -7,6 +7,7 @@ Extraction must never break an upload: any problem with the PDF just means "no t
 """
 
 import logging
+import re
 import uuid
 from typing import BinaryIO
 
@@ -23,6 +24,21 @@ MAX_CHARS = 500_000  # about 250 pages of dense text
 CHUNK_CHARS = 1500  # roughly 250 words: small enough to send several to a model
 
 
+def _page_text(page) -> str:
+    """Text of one page, keeping each table row together.
+
+    The default mode of pypdf glued columns in the wrong order ("185LDH (LACTAT ...) U/L", the
+    value before the name, so searching "LDH" found nothing). The "layout" mode keeps the row
+    as it looks on the page ("LDH (LACTAT ...)   185   U/L") but pads columns with long runs of
+    spaces, which we squeeze.
+    """
+    try:
+        text = page.extract_text(extraction_mode="layout") or ""
+    except Exception:  # noqa: BLE001 - layout mode can fail on odd pages: fall back to the plain mode
+        text = page.extract_text() or ""
+    return re.sub(r"[ \t]+", " ", text)
+
+
 def extract_text(file: BinaryIO) -> str:
     """All the text of the PDF, page by page. Returns "" if there is none or it cannot be read."""
     try:
@@ -32,7 +48,7 @@ def extract_text(file: BinaryIO) -> str:
         parts: list[str] = []
         total = 0
         for page in reader.pages[:MAX_PAGES]:
-            text = (page.extract_text() or "").strip()
+            text = _page_text(page).strip()
             if text:
                 parts.append(text)
                 total += len(text)
