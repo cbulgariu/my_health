@@ -15,12 +15,19 @@ from tests.test_documents import register
 
 
 class FakeStream:
-    def __init__(self, events=(), status_code=200, raw_lines=None):
+    def __init__(self, events=(), status_code=200, raw_lines=None, headers=None, error=None):
+        self.headers, self._error = headers or {}, error
         lines = raw_lines or [f"data: {json.dumps(e)}" for e in events] + ["data: [DONE]"]
         self._lines, self.status_code, self.ok = [ln.encode() for ln in lines], status_code, status_code < 400
 
     def iter_lines(self):
         yield from self._lines
+
+    def json(self):
+        return {"error": {"message": self._error}}
+
+    def close(self):
+        pass
 
     def __enter__(self):
         return self
@@ -140,3 +147,37 @@ def test_misconfigured_online_mode_shows_a_message_in_the_chat(client, monkeypat
     h = register(client)
     _, events = chat(client, h, {"role": "user", "content": "q"})
     assert events[0]["type"] == "error" and "ONLINE_LLM_URL" in events[0]["text"]
+
+
+def test_a_per_minute_limit_is_waited_out_once(monkeypatch):
+    waits, answers = [], [
+        FakeStream(status_code=429, headers={"retry-after": "3"}, error="Limit 8000 per minute, try again in 3s"),
+        FakeStream([delta(content="ok")]),
+    ]
+    monkeypatch.setattr(online_llm.time, "sleep", waits.append)
+    monkeypatch.setattr(online_llm.requests, "post", lambda *a, **k: answers.pop(0))
+    assert list(client().chat([{"role": "user", "content": "q"}], [])) == [TokenDelta("ok")]
+    assert waits == [3.0] and answers == []
+
+
+def test_a_long_or_repeated_limit_is_reported_with_the_providers_reason(monkeypatch):
+    waits, calls = [], []
+    monkeypatch.setattr(online_llm.time, "sleep", waits.append)
+
+    def post(*a, **k):
+        calls.append(1)
+        return FakeStream(status_code=429, headers={"retry-after": "3600"}, error="Daily limit of 100 requests reached")
+
+    monkeypatch.setattr(online_llm.requests, "post", post)
+    with pytest.raises(LLMUnavailable, match="Daily limit of 100 requests reached"):
+        list(client().chat([], []))
+    assert waits == [] and len(calls) == 1  # an hour is not worth waiting for
+
+    calls.clear()
+    monkeypatch.setattr(
+        online_llm.requests, "post",
+        lambda *a, **k: calls.append(1) or FakeStream(status_code=429, headers={"retry-after": "2"}, error="busy"),
+    )
+    with pytest.raises(LLMUnavailable, match="busy"):
+        list(client().chat([], []))
+    assert waits == [2.0] and len(calls) == 2  # tried exactly twice
