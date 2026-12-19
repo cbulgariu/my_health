@@ -3,7 +3,12 @@ from sqlalchemy import func, select
 
 from app.config import settings
 from app.models import Document
-from app.services.documents import clean_filename
+import io
+from datetime import date
+
+from app.models import DocumentCategory, User
+from app.schemas.documents import DocumentMetadata
+from app.services.documents import clean_filename, upload_document
 from app.services.storage import LocalFileStorage
 
 PASSWORD = "Abcdef1!"
@@ -198,3 +203,41 @@ def test_storage_removes_partial_file_when_chunks_fail(tmp_path):
     with pytest.raises(RuntimeError):
         storage.save("k.pdf", failing_chunks())
     assert list(storage.root.iterdir()) == []
+
+
+# ---- edge cases found with a coverage report ----
+
+def test_malformed_document_id_is_rejected(client):
+    h = register(client)
+    assert client.get("/api/documents/not-a-uuid/download").status_code == 422
+    assert client.patch("/api/documents/not-a-uuid", json={"title": "x"}, headers=h).status_code == 422
+
+
+def test_download_of_a_document_whose_file_is_missing_returns_404(client, storage):
+    doc = upload(client, register(client)).json()
+    for path in storage.root.iterdir():
+        path.unlink()
+    r = client.get(f"/api/documents/{doc['id']}/download")
+    assert r.status_code == 404
+
+
+def test_very_long_filename_is_shortened_and_keeps_the_pdf_extension():
+    cleaned = clean_filename("a" * 400 + ".pdf")
+    assert len(cleaned) == 255 and cleaned.endswith(".pdf")
+
+
+def test_failed_database_commit_leaves_no_orphan_file(db, storage, monkeypatch):
+    user = User(email="u@x.io")
+    db.add(user)
+    db.commit()
+
+    def broken_commit():
+        raise RuntimeError("database went away")
+
+    monkeypatch.setattr(db, "commit", broken_commit)
+    metadata = DocumentMetadata(title="t", document_date=date(2026, 1, 1))
+    with pytest.raises(RuntimeError):
+        upload_document(
+            db, storage, user, DocumentCategory.LAB_TEST, metadata, "a.pdf", "application/pdf", io.BytesIO(PDF)
+        )
+    assert list(storage.root.iterdir()) == []  # the saved file was removed again

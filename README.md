@@ -53,8 +53,11 @@ All require login; `POST` and `PATCH` also need the `X-CSRF-Token` header. Try i
 ## Tests
 
 ```bash
-docker compose exec backend python -m pytest
+docker compose exec backend python -m pytest      # backend
+cd frontend && npm install && npm test            # frontend (Vitest)
 ```
+
+If the frontend container was built before the test tools were added, recreate it with fresh dependencies: `docker compose up -d --build -V frontend`.
 
 Tests use only the `myhealth_test` database (`TEST_DATABASE_URL`, created automatically if missing). A guard aborts the run if that URL is unset, is not named `myhealth_test`, or equals the development database.
 
