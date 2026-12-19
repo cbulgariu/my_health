@@ -39,6 +39,10 @@ folosește sort="date". Caută cu cuvinte-cheie scurte (ex. „TGO”, „ORL”
 documente fie ca abreviere, fie cu numele complet (ex. „LDH” sau „lactat dehidrogenaza”): \
 căutarea potrivește cuvinte întregi, deci dacă prima căutare nu găsește nimic, mai încearcă \
 cu celălalt nume.
+- În buletinele de analize, linia unei analize este: nume, valoare, unitate, interval de referință \
+(ex. „LDH 185 U/L <225”: valoarea este 185, iar „<225” înseamnă maximum 225; „[10 - 50]” înseamnă \
+minimum 10 și maximum 50). Când utilizatorul întreabă de valoarea maximă, minimă, normală sau de \
+limita laboratorului, răspunde cu intervalul de referință din aceeași linie, nu spune că nu l-ai găsit.
 - list_treatments listează toate tratamentele utilizatorului (nume, date, doză, motiv); citește lista și alege tu ce se potrivește.
 - Răspunde DOAR pe baza rezultatelor primite. Dacă nu găsești informația, spune clar că nu ai \
 găsit-o. Când dai o valoare, spune și unitatea, data și titlul documentului.
@@ -108,7 +112,10 @@ def _run_search(db: DbSession, user: User, args: dict[str, Any], sources: dict) 
     for h in hits:
         sources.setdefault((h.source_type, h.source_id), Source(h.source_type, str(h.source_id), h.title, h.source_date))
     return "\n\n".join(
-        f"[{h.source_type}: {h.title}, {h.source_date.isoformat()}]\n{h.content[:HIT_CHARS]}" for h in hits
+        f"[{h.source_type}: {h.title}, {h.source_date.isoformat()}"
+        + (f", clinică/laborator: {h.facility}" if h.facility else "")
+        + f"]\n{h.content[:HIT_CHARS]}"
+        for h in hits
     )
 
 

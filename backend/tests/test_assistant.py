@@ -236,3 +236,14 @@ def test_lock_is_freed_when_the_browser_leaves_mid_answer(client, db, use_llm):
 
     asyncio.run(leave_after_first_line())
     assert not assistant_router._busy.locked()
+
+
+def test_the_model_sees_the_laboratory_and_is_told_how_to_read_a_reference_range(client, storage, use_llm):
+    h = register(client)
+    upload(client, h, content=text_pdf("LDH 185 U/L <225"), title="Analize", facility="Synevo")
+    llm = use_llm(FakeLLM([ToolCall("search_documents", {"query": "LDH"})], [TokenDelta("ok")]))
+    chat(client, h, ask("Care e valoarea maximă pentru LDH?"))
+    result = llm.calls[1][0][-1]["content"]
+    assert "clinică/laborator: Synevo" in result and "LDH 185 U/L <225" in result
+    system = llm.calls[0][0][0]["content"]
+    assert "interval de referință" in system and "<225" in system

@@ -33,6 +33,7 @@ class SearchHit:
     title: str  # document title, or treatment name
     source_date: date  # document date, or treatment start date
     category: DocumentCategory | None  # documents only
+    facility: str | None  # the clinic or laboratory the user entered, if any
 
 
 def build_query(text: str) -> str:
@@ -72,6 +73,7 @@ def search_chunks(
             Document.category,
             Treatment.id.label("treatment_id"),
             Treatment.name,
+            func.coalesce(Document.facility, Treatment.facility).label("facility"),
             source_date,
         )
         .outerjoin(Document, Document.id == DocumentChunk.document_id)
@@ -97,6 +99,7 @@ def search_chunks(
                 title=row.title if is_document else row.name,
                 source_date=row.source_date,
                 category=row.category if is_document else None,
+                facility=row.facility,
             )
         )
     return hits
