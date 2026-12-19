@@ -1,6 +1,7 @@
 """An online model behind an OpenAI-style chat API, with personal data removed first."""
 
 import json
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -40,9 +41,50 @@ def to_openai_messages(messages: list[dict]) -> list[dict]:
     return out
 
 
+def _retry_after(response) -> float:
+    try:
+        return float(response.headers.get("retry-after", 1000))
+    except (TypeError, ValueError, AttributeError):
+        return 1000.0
+
+
+def _reason(response) -> str:
+    """The provider's own explanation of a rate limit (which limit, how long to wait), shortened.
+
+    Limit messages describe numbers, not the request, so they are safe to show.
+    """
+    try:
+        return str(response.json()["error"]["message"])[:200]
+    except Exception:  # noqa: BLE001 - any shape of body: just say nothing more
+        return "no details"
+
+
+MAX_AUTO_WAIT = 20  # seconds: a per-minute limit clears by itself, so wait for it once
+
+
 class OnlineClient:
     def __init__(self, url: str, api_key: str, model: str, redactor: Redactor) -> None:
         self.url, self.api_key, self.model, self.redactor = url.rstrip("/"), api_key, model, redactor
+
+    def _post(self, body: dict[str, Any]):
+        """Send the request. If the per-minute limit is hit, wait a few seconds and try once more."""
+        for attempt in (1, 2):
+            try:
+                response = requests.post(
+                    f"{self.url}/chat/completions",
+                    json=body,
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    stream=True,
+                    timeout=(10, 120),
+                )
+            except requests.RequestException as exc:
+                raise LLMUnavailable("The online assistant cannot be reached") from exc
+            wait = _retry_after(response)
+            if response.status_code == 429 and attempt == 1 and wait <= MAX_AUTO_WAIT:
+                response.close()
+                time.sleep(wait)  # nothing was streamed yet, so trying again is safe
+                continue
+            return response
 
     def chat(self, messages: list[dict], tools: list[dict]) -> Iterator[TokenDelta | ToolCall]:
         # Fail closed: without a known name, "removing the name" would silently remove nothing.
@@ -56,16 +98,7 @@ class OnlineClient:
         }
         if tools:
             body["tools"] = tools
-        try:
-            response = requests.post(
-                f"{self.url}/chat/completions",
-                json=body,
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                stream=True,
-                timeout=(10, 120),
-            )
-        except requests.RequestException as exc:
-            raise LLMUnavailable("The online assistant cannot be reached") from exc
+        response = self._post(body)
         with response:
             if response.status_code in (401, 403):
                 raise LLMUnavailable("The online service rejected the API key")
@@ -75,7 +108,7 @@ class OnlineClient:
                     "Activate a plan or add a budget in the provider's console"
                 )
             if response.status_code == 429:
-                raise LLMUnavailable("The online service limit was reached. Try again later")
+                raise LLMUnavailable(f"The online service limit was reached ({_reason(response)}). Try again later")
             if not response.ok:  # the body is not shown: it may repeat parts of the request
                 raise LLMUnavailable("The online assistant returned an error")
             calls: dict[int, dict[str, str]] = {}  # tool calls arrive in pieces, grouped by index

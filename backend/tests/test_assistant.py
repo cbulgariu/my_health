@@ -255,6 +255,7 @@ def test_mode_is_reported_to_the_page(client, monkeypatch):
 
     assert client.get("/api/assistant/mode").status_code == 401
     register(client)
+    monkeypatch.setattr(settings, "llm_mode", "local")  # not whatever the developer's .env says
     assert client.get("/api/assistant/mode").json() == {"mode": "local"}
     monkeypatch.setattr(settings, "llm_mode", "online")
     assert client.get("/api/assistant/mode").json() == {"mode": "online"}
