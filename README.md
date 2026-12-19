@@ -60,6 +60,21 @@ docker compose exec -T backend python -m app.scripts.extract_text
 
 `GET /api/search?q=...&limit=8&sort=relevance|date` returns the pieces (chunks) of **your own** PDFs that contain the words of `q`, with the document title, date and category (or the treatment name for a prescription). It uses PostgreSQL full-text search with a Romanian config that also ignores accents (`ro_unaccent`, created by migration 0006; needs the `unaccent` extension). The words are joined with OR, so a whole question works; chunks matching more words rank higher. `sort=date` puts the newest source first ("the latest value"). This is what the assistant will call; there is no LLM yet.
 
+## Personal assistant (backend)
+
+`POST /api/assistant/chat` with `{"messages": [{"role": "user", "content": "..."}]}` (the whole conversation, at most 20 messages; only `user` and `assistant` roles are accepted, the last one must be from the user). The answer is streamed as one JSON object per line: `status`, `token`, then `sources` (what the agent looked at), `done`, or `error`.
+
+A small agent runs a local model with two tools, `search_documents` (the search above) and `list_treatments`, in at most 4 rounds. The model never touches the database: tools go through the same owner-filtered services as the rest of the app, and document text is passed to the model as data, not instructions. One question is answered at a time.
+
+The model runs locally in [Ollama](https://ollama.com), so it costs nothing and your documents never leave this computer. It is optional:
+
+```
+docker compose --profile assistant up -d
+docker compose exec ollama ollama pull qwen3:4b-instruct
+```
+
+Without it the chat returns an `error` event saying the assistant is not running. Settings: `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_NUM_CTX` (see `config.py`). The model needs roughly 4 GB of free RAM. On a 4-core CPU a first answer took 30-80 seconds (about 4 tokens per second). Use the `-instruct` variant: plain `qwen3:4b` writes out its reasoning and is far too slow. The assistant is not a doctor: answers must be checked against the original document.
+
 ## Treatments API
 
 A separate section (not a document category): treatments the person took, with dates and optional prescription PDFs (up to 10 per treatment; `MAX_FILES_PER_TREATMENT` in `services/treatments.py`).
