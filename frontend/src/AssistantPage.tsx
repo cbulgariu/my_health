@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { ApiError, streamChat } from './api'
+import { ApiError, getAssistantMode, streamChat } from './api'
 import { formatDay } from './format'
 import type { ChatSource, ChatTurn } from './types'
 
@@ -34,6 +34,7 @@ function toTurns(messages: Message[]): ChatTurn[] {
 }
 
 export default function AssistantPage({ visible = true }: { visible?: boolean }) {
+  const [mode, setMode] = useState<'local' | 'online' | null>(null) // which model answers
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -43,6 +44,11 @@ export default function AssistantPage({ visible = true }: { visible?: boolean })
   const end = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => abort.current?.abort(), []) // leaving the page stops the answer
+  useEffect(() => {
+    getAssistantMode()
+      .then((r) => setMode(r.mode))
+      .catch(() => {}) // without it the page simply makes no claim about where the model runs
+  }, [])
   useEffect(() => {
     // Also when the tab is shown again: a hidden element forgets its scroll position.
     if (visible) end.current?.scrollIntoView?.({ block: 'end' })
@@ -107,9 +113,16 @@ export default function AssistantPage({ visible = true }: { visible?: boolean })
       <h1>Asistent personal</h1>
       <p className="muted section-intro-text">
         Pune întrebări despre propriile tale documente, de exemplu ultima valoare a unei analize sau ce spunea
-        un raport de consultație. Asistentul citește textul PDF-urilor încărcate și tratamentele tale. Rulează
-        pe acest calculator: nimic nu este trimis către un serviciu extern.
+        un raport de consultație. Asistentul citește textul PDF-urilor încărcate și tratamentele tale.
+        {mode === 'local' && ' Rulează pe acest calculator: nimic nu este trimis către un serviciu extern.'}
       </p>
+      {mode === 'online' && (
+        <p className="notice" role="note">
+          Acum răspunde un model online. Înainte de trimitere sunt eliminate numele și alte date personale
+          (CNP, telefon, email, antetele din buletine), dar valorile analizelor, datele și laboratorul rămân
+          vizibile pentru furnizorul modelului.
+        </p>
+      )}
       <p className="notice" role="note">
         Nu este medic și poate greși. Verifică fiecare valoare în documentul original. PDF-urile marcate „Fără
         text lizibil” (scanări) nu pot fi citite. Un răspuns poate dura până la un minut.

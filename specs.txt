@@ -327,3 +327,7 @@ A chat agent answers questions from the user's own extracted PDF text and treatm
 10.4 Language
 
 The user interface is in Romanian. Messages returned by the backend API stay in English.
+
+10.5 Local or online model
+
+LLM_MODE in .env selects the model: local (default) or an online OpenAI-compatible service. Online mode removes the user's name and other personal data from everything it sends and refuses to send without a configured name. It is pseudonymization, not anonymity.

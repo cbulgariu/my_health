@@ -8,6 +8,7 @@ import type { ChatEvent } from './types'
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   streamChat: vi.fn(),
+  getAssistantMode: vi.fn(),
 }))
 
 /** Make the next answer play these events, one after the other. */
@@ -18,7 +19,10 @@ function answerWith(...events: ChatEvent[]) {
 }
 
 describe('AssistantPage', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(api.getAssistantMode).mockResolvedValue({ mode: 'local' })
+  })
 
   it('shows the answer as it arrives, with what the assistant looked at', async () => {
     answerWith(
@@ -112,5 +116,25 @@ describe('AssistantPage', () => {
     rerender(<AssistantPage visible />)
     expect(screen.getByText('Salut')).toBeInTheDocument()
     expect(screen.getByText('Răspuns păstrat.')).toBeInTheDocument()
+  })
+
+  it('tells the truth about where the model runs', async () => {
+    vi.mocked(api.getAssistantMode).mockResolvedValueOnce({ mode: 'local' })
+    const first = render(<AssistantPage />)
+    expect(await screen.findByText(/nimic nu este trimis către un serviciu extern/)).toBeInTheDocument()
+    first.unmount()
+
+    vi.mocked(api.getAssistantMode).mockResolvedValueOnce({ mode: 'online' })
+    render(<AssistantPage />)
+    expect(await screen.findByText(/Acum răspunde un model online/)).toBeInTheDocument()
+    expect(screen.queryByText(/nimic nu este trimis/)).not.toBeInTheDocument()
+  })
+
+  it('makes no claim when the mode cannot be read', async () => {
+    vi.mocked(api.getAssistantMode).mockRejectedValueOnce(new Error('down'))
+    render(<AssistantPage />)
+    await waitFor(() => expect(api.getAssistantMode).toHaveBeenCalled())
+    expect(screen.queryByText(/nimic nu este trimis/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Acum răspunde un model online/)).not.toBeInTheDocument()
   })
 })

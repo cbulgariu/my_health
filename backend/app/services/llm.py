@@ -1,7 +1,8 @@
 """The language model behind the assistant.
 
-Services talk to the small `LLMClient` interface, like `FileStorage` for files. Today there is
-one implementation (Ollama, running locally, free). Messages use Ollama's chat format
+Services talk to the small `LLMClient` interface, like `FileStorage` for files. There are two
+implementations: Ollama (here, local and free) and an online one (online_llm.py). The choice
+is made in llm_select.py from LLM_MODE. Messages use Ollama's chat format
 ({"role", "content", "tool_calls"...}); another provider would convert in its own class.
 """
 
@@ -75,8 +76,3 @@ class OllamaClient:
                         yield ToolCall(fn.get("name", ""), fn.get("arguments") or {})
             except (requests.RequestException, ValueError) as exc:
                 raise LLMUnavailable("The connection to the assistant was interrupted") from exc
-
-
-def get_llm() -> LLMClient:
-    """FastAPI dependency. Tests replace it with a fake model."""
-    return OllamaClient(settings.ollama_url, settings.ollama_model, settings.ollama_num_ctx)

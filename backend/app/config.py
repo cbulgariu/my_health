@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings
 
 
@@ -11,6 +13,18 @@ class Settings(BaseSettings):
     # Google Identity Services OAuth client ID (public, no client secret is used).
     google_client_id: str = ""
 
+    # Which model answers: "local" (Ollama on this computer, nothing leaves it) or "online" (an
+    # OpenAI-compatible service, after personal data is removed: see services/privacy.py).
+    llm_mode: Literal["local", "online"] = "local"
+
+    # Mode "online": any service with an OpenAI-style chat API (Gemini, Mistral, Groq, OpenRouter...).
+    online_llm_url: str = ""  # base URL, e.g. https://api.mistral.ai/v1
+    online_llm_api_key: str = ""
+    online_llm_model: str = ""
+    # Personal data to remove before anything is sent online. Comma separated.
+    anon_names: str = ""  # your full name and variants, e.g. "Popescu Ion, Ion Popescu"
+    anon_terms: str = ""  # anything else that identifies you: address, phone, birth date...
+
     # Local language model (Ollama). Started with: docker compose --profile assistant up -d
     ollama_url: str = "http://ollama:11434"
     ollama_model: str = "qwen3:4b-instruct"
@@ -21,6 +35,14 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     # Browser origins allowed to make state-changing requests (comma separated).
     allowed_origins: str = "http://localhost:5173,http://localhost:8000"
+
+    @property
+    def anon_name_list(self) -> list[str]:
+        return [n.strip() for n in self.anon_names.split(",") if n.strip()]
+
+    @property
+    def anon_term_list(self) -> list[str]:
+        return [n.strip() for n in self.anon_terms.split(",") if n.strip()]
 
     @property
     def allowed_origin_list(self) -> list[str]:
