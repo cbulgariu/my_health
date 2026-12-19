@@ -6,6 +6,7 @@ import {
   login,
   setCsrfToken,
   setSessionExpiredHandler,
+  streamChat,
   updateDocument,
   uploadDocument,
 } from './api'
@@ -136,6 +137,47 @@ describe('requests', () => {
       facility: null,
       doctor: 'Dr. X',
       notes: null,
+    })
+  })
+
+  describe('streamChat', () => {
+    // A streamed body that arrives in the given pieces (a piece can end in the middle of a line).
+    function streamed(...pieces: string[]): Response {
+      const enc = new TextEncoder()
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            for (const p of pieces) controller.enqueue(enc.encode(p))
+            controller.close()
+          },
+        }),
+      )
+    }
+    const turns = [{ role: 'user' as const, content: 'TGO?' }]
+
+    it('delivers events as they arrive, even when a line is split across chunks', async () => {
+      setCsrfToken('tok')
+      fetchMock.mockResolvedValue(
+        streamed('{"type":"status","text":"Caut…"}\n{"type":"to', 'ken","text":"25 U/L"}\n{"type":"done"}\n'),
+      )
+      const events: unknown[] = []
+      await streamChat(turns, (e) => events.push(e))
+      expect(events).toEqual([
+        { type: 'status', text: 'Caut…' },
+        { type: 'token', text: '25 U/L' },
+        { type: 'done' },
+      ])
+      const { url, init } = lastCall()
+      expect(url).toBe('/api/assistant/chat')
+      expect(init.headers['X-CSRF-Token']).toBe('tok')
+      expect(JSON.parse(init.body as string)).toEqual({ messages: turns })
+    })
+
+    it('turns an HTTP error into an ApiError and reports an expired session', async () => {
+      setCsrfToken('tok')
+      fetchMock.mockResolvedValue(reply(401, { detail: 'Not authenticated' }))
+      await expect(streamChat(turns, vi.fn())).rejects.toMatchObject({ status: 401, message: 'Not authenticated' })
+      expect(expired).toHaveBeenCalledTimes(1)
     })
   })
 })

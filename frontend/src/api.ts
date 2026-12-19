@@ -6,6 +6,8 @@
 
 import type {
   Auth,
+  ChatEvent,
+  ChatTurn,
   Category,
   DocumentFields,
   DocumentItem,
@@ -166,4 +168,43 @@ export async function addPrescriptions(id: string, files: File[]): Promise<strin
     }
   }
   return failures
+}
+
+// ---- personal assistant ----
+
+/**
+ * Ask the assistant. The answer arrives as a stream of lines (one JSON object each), so
+ * `onEvent` is called as the text is produced instead of after the whole answer.
+ */
+export async function streamChat(
+  messages: ChatTurn[],
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (csrfToken) headers['X-CSRF-Token'] = csrfToken
+  const res = await fetch('/api/assistant/chat', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ messages }),
+    signal,
+  })
+  if (!res.ok) {
+    const data: unknown = await res.json().catch(() => null)
+    if (res.status === 401 && csrfToken) onSessionExpired()
+    throw new ApiError(res.status, errorMessage(data, res.status))
+  }
+  if (!res.body) throw new ApiError(res.status, 'The browser could not read the answer')
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    buffer += decoder.decode(value, { stream: !done })
+    const lines = buffer.split('\n')
+    buffer = done ? '' : (lines.pop() ?? '') // keep the unfinished last line for the next chunk
+    for (const line of lines) if (line.trim()) onEvent(JSON.parse(line) as ChatEvent)
+    if (done) return
+  }
 }

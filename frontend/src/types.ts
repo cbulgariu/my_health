@@ -115,3 +115,20 @@ export const EMPTY_TREATMENT_FIELDS: TreatmentFields = {
   notes: '',
   had_side_effects: false,
 }
+
+// ---- personal assistant ----
+
+export type ChatSource = {
+  type: 'document' | 'prescription' | 'treatment'
+  id: string
+  title: string
+  date: string
+}
+
+/** What the server sends back, one per line (see backend/app/routers/assistant.py). */
+export type ChatEvent =
+  | { type: 'token' | 'status' | 'error'; text: string }
+  | { type: 'sources'; items: ChatSource[] }
+  | { type: 'done' }
+
+export type ChatTurn = { role: 'user' | 'assistant'; content: string }

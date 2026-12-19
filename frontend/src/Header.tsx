@@ -1,7 +1,7 @@
 import { logout } from './api'
 import type { Auth } from './types'
 
-export type View = 'documents' | 'treatments'
+export type View = 'documents' | 'treatments' | 'assistant'
 
 type Props = {
   auth: Auth
@@ -13,6 +13,7 @@ type Props = {
 const SECTIONS: { view: View; label: string }[] = [
   { view: 'documents', label: 'Documents' },
   { view: 'treatments', label: 'Treatments' },
+  { view: 'assistant', label: 'Personal assistant' },
 ]
 
 /** Top bar shown on every logged-in screen: brand, section navigation, user and logout. */
