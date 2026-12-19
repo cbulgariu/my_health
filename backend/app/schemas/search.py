@@ -18,3 +18,4 @@ class SearchHitOut(BaseModel):
     title: str
     source_date: date
     category: DocumentCategory | None
+    facility: str | None

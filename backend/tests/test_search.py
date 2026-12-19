@@ -92,3 +92,12 @@ def test_names_joined_by_slashes_are_searchable_one_by_one(client, storage):
         assert len(hits) == 1 and "25.4 U/L" in hits[0]["content"], q
     assert len(search(client, "U").json()) == 0  # one-letter words are dropped, as before
     assert len(search(client, "aspartataminotransferaza").json()) == 1
+
+
+def test_hits_carry_the_clinic_or_laboratory(client, storage):
+    h = register(client)
+    upload(client, h, content=LAB, title="Blood test", facility="Synevo")
+    assert search(client, "TGO").json()[0]["facility"] == "Synevo"
+    upload(client, h, content=LAB_OLD, title="No clinic", document_date="2025-01-10")
+    facilities = {x["title"]: x["facility"] for x in search(client, "TGO").json()}
+    assert facilities == {"Blood test": "Synevo", "No clinic": None}
