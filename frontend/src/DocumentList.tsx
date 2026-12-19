@@ -1,4 +1,4 @@
-import { downloadUrl } from './api'
+import { downloadUrl, viewUrl } from './api'
 import { formatDate, formatDay, formatSize } from './format'
 import { categoryLabel, type DocumentItem } from './types'
 
@@ -75,6 +75,16 @@ export default function DocumentList({ items, loading, error, searching, onEdit 
             <td data-label="Încărcat">{formatDate(d.created_at)}</td>
             <td data-label="Mărime">{formatSize(d.size_bytes)}</td>
             <td className="actions">
+              {/* New tab: the list stays open. rel=noopener: the PDF tab gets no access to this page. */}
+              <a
+                className="btn btn-secondary"
+                href={viewUrl(d.id)}
+                target="_blank"
+                rel="noopener"
+                aria-label={`Vezi ${d.title} (se deschide într-o filă nouă)`}
+              >
+                Vezi
+              </a>{' '}
               <a className="btn btn-secondary" href={downloadUrl(d.id)}>
                 Descarcă
               </a>{' '}

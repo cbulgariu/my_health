@@ -1,5 +1,11 @@
 import { useState, type ChangeEvent } from 'react'
-import { addPrescriptions, ApiError, prescriptionUrl, removePrescription } from './api'
+import {
+  addPrescriptions,
+  ApiError,
+  prescriptionUrl,
+  prescriptionViewUrl,
+  removePrescription,
+} from './api'
 import { formatDay, formatSize } from './format'
 import type { Treatment } from './types'
 
@@ -56,13 +62,16 @@ function Prescriptions({ treatment, onChanged }: { treatment: Treatment; onChang
         <ul className="file-list">
           {treatment.files.map((f) => (
             <li key={f.id}>
-              <a href={prescriptionUrl(treatment.id, f.id)}>{f.original_filename}</a>{' '}
+              <a href={prescriptionViewUrl(treatment.id, f.id)} target="_blank" rel="noopener">
+                {f.original_filename}
+              </a>{' '}
               <span className="muted">({formatSize(f.size_bytes)})</span>{' '}
               {!f.has_text && (
                 <span className="badge badge-warning" title="Fără text lizibil: asistentul nu poate citi acest fișier.">
                   Fără text lizibil
                 </span>
               )}{' '}
+              <a href={prescriptionUrl(treatment.id, f.id)}>Descarcă</a>{' '}
               <button className="link-button" disabled={busy} onClick={() => remove(f.id, f.original_filename)}>
                 Șterge
               </button>

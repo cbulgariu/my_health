@@ -73,6 +73,16 @@ def update(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
 
 
+def _owned_pdf(document_id: uuid.UUID, user: User, db: DbSession, storage: FileStorage, inline: bool):
+    try:
+        document = documents_service.get_owned_document(db, user, document_id)
+    except documents_service.DocumentNotFound:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
+    return pdf_download(
+        storage, document.storage_key, document.original_filename, document.size_bytes, inline
+    )
+
+
 @router.get("/{document_id}/download")
 def download(
     document_id: uuid.UUID,  # a malformed id is rejected with 422 before our code runs
@@ -80,8 +90,15 @@ def download(
     db: DbSession = Depends(get_db),
     storage: FileStorage = Depends(get_storage),
 ):
-    try:
-        document = documents_service.get_owned_document(db, user, document_id)
-    except documents_service.DocumentNotFound:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
-    return pdf_download(storage, document.storage_key, document.original_filename, document.size_bytes)
+    return _owned_pdf(document_id, user, db, storage, inline=False)
+
+
+@router.get("/{document_id}/view")
+def view(
+    document_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: DbSession = Depends(get_db),
+    storage: FileStorage = Depends(get_storage),
+):
+    """Same file as /download, but shown in the browser's PDF viewer (opened in a new tab)."""
+    return _owned_pdf(document_id, user, db, storage, inline=True)
