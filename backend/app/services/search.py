@@ -55,7 +55,9 @@ def search_chunks(
         return []
     limit = max(1, min(limit, MAX_LIMIT))
 
-    vector = func.to_tsvector(_CONFIG, DocumentChunk.content)  # same expression as the index
+    # Same expression as the index. Slashes become spaces because PostgreSQL treats "GOT/AST/TGO"
+    # (and "U/L") as one "file path" word, so searching for TGO would never find it.
+    vector = func.to_tsvector(_CONFIG, func.replace(DocumentChunk.content, "/", " "))
     ts_query = func.to_tsquery(_CONFIG, query_text)
     score = func.ts_rank_cd(vector, ts_query).label("score")
     source_date = func.coalesce(Document.document_date, Treatment.start_date).label("source_date")

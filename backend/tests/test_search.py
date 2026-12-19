@@ -81,3 +81,14 @@ def test_build_query_keeps_only_words():
     assert build_query("a b") == ""
     assert build_query("Tgo tgo TGO") == "tgo"
     assert build_query("w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14").count("|") == 11
+
+
+def test_names_joined_by_slashes_are_searchable_one_by_one(client, storage):
+    """Regression: PostgreSQL read "GOT/AST/TGO" as one file-path word, so "TGO" found nothing."""
+    h = register(client)
+    upload(client, h, content=text_pdf("ASPARTATAMINOTRANSFERAZA GOT/AST/TGO 25.4 U/L [10 - 50]"), title="Buletin")
+    for q in ["TGO", "tgo", "AST", "GOT", "Care e valoarea TGO?"]:
+        hits = search(client, q).json()
+        assert len(hits) == 1 and "25.4 U/L" in hits[0]["content"], q
+    assert len(search(client, "U").json()) == 0  # one-letter words are dropped, as before
+    assert len(search(client, "aspartataminotransferaza").json()) == 1
