@@ -26,7 +26,9 @@ def main() -> None:
         if user is None:
             sys.exit("No such user")
         redactor = Redactor(
-            names=[*settings.anon_name_list, *names_from_email(user.email)], terms=settings.anon_term_list
+            names=[*settings.anon_name_list, *names_from_email(user.email)],
+            terms=settings.anon_term_list,
+            drop_doctors=settings.anon_doctors,
         )
         if not redactor.has_identity:
             print("WARNING: no name known; set ANON_NAMES in .env (online mode refuses to send).\n")

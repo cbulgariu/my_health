@@ -23,6 +23,9 @@ _IDENTITY_LINE = re.compile(
     r"^\s*(pacient|nume|prenume|cnp|cod pacient|id pacient|data nasterii|nascut|nascuta|sex|varsta|"
     r"adresa|domiciliu|telefon|tel\b|e-?mail|nr\.? ?(fisa|proba|comanda|cerere)|cod (proba|comanda|bare))\b",
 )
+# Only with ANON_DOCTORS: lines that name the doctor who ordered or signed the report.
+_DOCTOR_LINE = re.compile(r"^\s*(medic|doctor|dr|trimitator|trimis de|semnat|validat|aprobat)\b")
+_DOCTOR_JSON = re.compile(r'("medic"\s*:\s*)"[^"]*"')  # the treatments tool output
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _PHONE = re.compile(r"(?<![\d.,])(?:\+?40|0)[ .-]?7(?:[ .-]?\d){8}(?!\d)")
 _CNP = re.compile(r"(?<!\d)[1-8]\d{12}(?!\d)")
@@ -55,6 +58,7 @@ def _name_patterns(phrases: list[str]) -> list[re.Pattern]:
 class Redactor:
     names: list[str] = field(default_factory=list)
     terms: list[str] = field(default_factory=list)
+    drop_doctors: bool = False
     _patterns: list[re.Pattern] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
@@ -67,9 +71,26 @@ class Redactor:
         """False when nothing is known about the person: redaction would not remove their name."""
         return bool(self.names)
 
+    @property
+    def note_for_the_model(self) -> str:
+        """Added to the system prompt, so the model does not mistake removed data for missing data."""
+        note = (
+            "Datele personale ale pacientului (nume, CNP, telefon, email, adresă, antete de buletin) sunt "
+            "eliminate intenționat din texte înainte să ajungă la tine și înlocuite cu marcaje precum "
+            "[NUME] sau [COD]. Dacă utilizatorul întreabă dacă documentele conțin astfel de date, spune "
+            "că sunt ascunse pentru confidențialitate; nu spune că lipsesc din documente."
+        )
+        if self.drop_doctors:
+            note += " Numele medicilor sunt și ele ascunse."
+        return note
+
     def clean(self, text: str) -> str:
         kept = [ln for ln in text.splitlines(keepends=True) if not _IDENTITY_LINE.match(fold(ln))]
+        if self.drop_doctors:
+            kept = [ln for ln in kept if not _DOCTOR_LINE.match(fold(ln))]
         text = "".join(kept)
+        if self.drop_doctors:
+            text = _DOCTOR_JSON.sub(r"\1null", text)
         for pattern in self._patterns:
             text = pattern.sub("[NUME]", text)
         text = _EMAIL.sub("[EMAIL]", text)
