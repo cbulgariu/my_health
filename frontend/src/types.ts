@@ -60,6 +60,7 @@ export type DocumentItem = {
   category: Category
   created_at: string
   size_bytes: number
+  has_text: boolean // false = no readable text (e.g. a scan): the assistant cannot use it
 }
 
 // ---- treatments ----
@@ -70,6 +71,7 @@ export type TreatmentFile = {
   id: string
   original_filename: string
   size_bytes: number
+  has_text: boolean
   created_at: string
 }
 

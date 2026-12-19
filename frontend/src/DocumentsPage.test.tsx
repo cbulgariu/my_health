@@ -23,6 +23,7 @@ const doc = (id: string, title: string): DocumentItem => ({
   category: 'lab_test',
   created_at: '2026-04-01T10:00:00Z',
   size_bytes: 100,
+  has_text: true,
 })
 
 describe('DocumentsPage', () => {

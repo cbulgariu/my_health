@@ -15,6 +15,7 @@ const doc = (over: Partial<DocumentItem> = {}): DocumentItem => ({
   category: 'imaging',
   created_at: '2026-04-01T10:00:00Z',
   size_bytes: 1536,
+  has_text: true,
   ...over,
 })
 
@@ -85,5 +86,18 @@ describe('DocumentList', () => {
     expect(screen.getByText('Loading…')).toBeInTheDocument()
     rerender(<DocumentList {...props} items={[]} error="Could not load documents" />)
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load documents')
+  })
+
+  it('flags a PDF without readable text', () => {
+    render(
+      <DocumentList
+        items={[doc({ id: 'a', title: 'scan', has_text: false }), doc({ id: 'b', title: 'text' })]}
+        loading={false}
+        error=""
+        searching={false}
+        onEdit={vi.fn()}
+      />,
+    )
+    expect(screen.getAllByText('No readable text')).toHaveLength(1)
   })
 })

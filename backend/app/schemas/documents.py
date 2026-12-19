@@ -83,3 +83,4 @@ class DocumentOut(BaseModel):
     category: DocumentCategory
     created_at: datetime  # upload date
     size_bytes: int
+    has_text: bool  # False = no readable text (e.g. a scan), so the assistant cannot use it

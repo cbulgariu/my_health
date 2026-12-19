@@ -74,6 +74,7 @@ class TreatmentFileOut(BaseModel):
     id: uuid.UUID
     original_filename: str
     size_bytes: int
+    has_text: bool
     created_at: datetime
 
 

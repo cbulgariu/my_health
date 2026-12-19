@@ -11,6 +11,7 @@ from app.models import Treatment, TreatmentFile, User
 from app.schemas.treatments import TreatmentCreate, TreatmentStatus, TreatmentUpdate
 from app.services.documents import like_pattern, store_pdf
 from app.services.storage import FileStorage
+from app.services.text_extraction import index_pdf
 
 # How many prescription files one treatment can have. The schema and the API handle a list,
 # so changing this number is all it takes.
@@ -113,18 +114,21 @@ def add_file(
     if len(treatment.files) >= MAX_FILES_PER_TREATMENT:
         raise TreatmentFileLimit
     stored = store_pdf(storage, filename, content_type, file)  # same checks as documents
-    db.add(
-        TreatmentFile(
-            treatment_id=treatment.id,
-            user_id=user.id,
-            original_filename=stored.original_filename,
-            storage_key=stored.storage_key,
-            content_type="application/pdf",
-            size_bytes=stored.size_bytes,
-            content_sha256=stored.content_sha256,
-        )
+    prescription = TreatmentFile(
+        treatment_id=treatment.id,
+        user_id=user.id,
+        original_filename=stored.original_filename,
+        storage_key=stored.storage_key,
+        content_type="application/pdf",
+        size_bytes=stored.size_bytes,
+        content_sha256=stored.content_sha256,
     )
+    db.add(prescription)
     try:
+        db.flush()
+        prescription.has_text = index_pdf(
+            db, storage, stored.storage_key, user.id, treatment_file_id=prescription.id
+        )
         db.commit()
     except BaseException:
         db.rollback()

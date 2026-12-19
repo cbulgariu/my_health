@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -111,6 +112,8 @@ class Document(Base):
     content_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
     content_sha256: Mapped[str] = mapped_column(String(64))
+    # True when readable text was found in the PDF (a scanned image has none). See text_extraction.
+    has_text: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -163,4 +166,34 @@ class TreatmentFile(Base):
     content_type: Mapped[str] = mapped_column(String(100))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
     content_sha256: Mapped[str] = mapped_column(String(64))
+    has_text: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    created_at: Mapped[datetime] = _created_at()
+
+
+class DocumentChunk(Base):
+    """A piece of the text extracted from one PDF. The assistant searches these, not the PDFs.
+
+    Exactly one of document_id / treatment_file_id is set. user_id is repeated here so every
+    search can filter by owner directly, without joining.
+    """
+
+    __tablename__ = "document_chunks"
+    __table_args__ = (
+        CheckConstraint(
+            "(document_id IS NULL) <> (treatment_file_id IS NULL)", name="ck_chunks_one_source"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), index=True
+    )
+    treatment_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("treatment_files.id", ondelete="CASCADE"), index=True
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer)  # order inside the PDF, from 0
+    content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = _created_at()
