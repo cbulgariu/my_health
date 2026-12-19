@@ -14,18 +14,18 @@ export default function DocumentFieldsForm({ idPrefix, values, onChange }: Props
 
   return (
     <>
-      <label htmlFor={`${idPrefix}-title`}>Title</label>
+      <label htmlFor={`${idPrefix}-title`}>Titlu</label>
       <input
         id={`${idPrefix}-title`}
         type="text"
         required
         maxLength={200}
-        placeholder="e.g. Complete blood count"
+        placeholder="ex. Hemoleucogramă completă"
         value={values.title}
         onChange={set('title')}
       />
 
-      <label htmlFor={`${idPrefix}-date`}>Date of the document</label>
+      <label htmlFor={`${idPrefix}-date`}>Data documentului</label>
       <input
         id={`${idPrefix}-date`}
         type="date"
@@ -34,11 +34,11 @@ export default function DocumentFieldsForm({ idPrefix, values, onChange }: Props
         value={values.document_date}
         onChange={set('document_date')}
       />
-      <p className="hint">When the test or visit took place, not today&rsquo;s date.</p>
+      <p className="hint">Data analizei sau a vizitei, nu data de azi.</p>
 
       <div className="field-row">
         <div>
-          <label htmlFor={`${idPrefix}-facility`}>Clinic or laboratory (optional)</label>
+          <label htmlFor={`${idPrefix}-facility`}>Clinică sau laborator (opțional)</label>
           <input
             id={`${idPrefix}-facility`}
             type="text"
@@ -48,7 +48,7 @@ export default function DocumentFieldsForm({ idPrefix, values, onChange }: Props
           />
         </div>
         <div>
-          <label htmlFor={`${idPrefix}-doctor`}>Doctor (optional)</label>
+          <label htmlFor={`${idPrefix}-doctor`}>Medic (opțional)</label>
           <input
             id={`${idPrefix}-doctor`}
             type="text"
@@ -59,7 +59,7 @@ export default function DocumentFieldsForm({ idPrefix, values, onChange }: Props
         </div>
       </div>
 
-      <label htmlFor={`${idPrefix}-notes`}>Notes (optional)</label>
+      <label htmlFor={`${idPrefix}-notes`}>Observații (opțional)</label>
       <textarea
         id={`${idPrefix}-notes`}
         rows={3}

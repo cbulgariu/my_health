@@ -42,8 +42,8 @@ describe('DocumentsPage', () => {
   it('asks for the right category when a tab is clicked', async () => {
     const user = userEvent.setup()
     render(<DocumentsPage />)
-    await user.click(screen.getByRole('tab', { name: 'Imaging' }))
-    expect(screen.getByRole('tab', { name: 'Imaging' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('tab', { name: 'Imagistică' }))
+    expect(screen.getByRole('tab', { name: 'Imagistică' })).toHaveAttribute('aria-selected', 'true')
     await waitFor(() => expect(api.listDocuments).toHaveBeenLastCalledWith('imaging', ''))
   })
 
@@ -57,7 +57,7 @@ describe('DocumentsPage', () => {
     const user = userEvent.setup()
     render(<DocumentsPage />)
 
-    await user.click(screen.getByRole('tab', { name: 'Consultations' }))
+    await user.click(screen.getByRole('tab', { name: 'Consultații' }))
     expect(await screen.findByText('Consultation letter')).toBeInTheDocument()
 
     finishLab([doc('l1', 'Old lab result')]) // the first request answers late
@@ -77,8 +77,8 @@ describe('DocumentsPage', () => {
   })
 
   it('shows an error if the list cannot be loaded', async () => {
-    vi.mocked(api.listDocuments).mockRejectedValue(new api.ApiError(500, 'Request failed (500)'))
+    vi.mocked(api.listDocuments).mockRejectedValue(new api.ApiError(500, 'Cererea a eșuat (500)'))
     render(<DocumentsPage />)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Request failed (500)')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cererea a eșuat (500)')
   })
 })

@@ -42,9 +42,9 @@ function errorMessage(body: unknown, status: number): string {
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail) && detail.length > 0) {
     const msg = String((detail[0] as { msg?: string }).msg ?? '')
-    return msg.replace(/^Value error, /, '') || 'Invalid input'
+    return msg.replace(/^Value error, /, '') || 'Date invalide'
   }
-  return `Request failed (${status})`
+  return `Cererea a eșuat (${status})`
 }
 
 async function request<T>(
@@ -158,13 +158,13 @@ export async function addPrescriptions(id: string, files: File[]): Promise<strin
   const failures: string[] = []
   for (const file of files) {
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      failures.push(`${file.name}: only PDF files are accepted`)
+      failures.push(`${file.name}: sunt acceptate doar fișiere PDF`)
       continue
     }
     try {
       await addPrescription(id, file)
     } catch (err) {
-      failures.push(`${file.name}: ${err instanceof ApiError ? err.message : 'upload failed'}`)
+      failures.push(`${file.name}: ${err instanceof ApiError ? err.message : 'încărcarea a eșuat'}`)
     }
   }
   return failures
@@ -194,7 +194,7 @@ export async function streamChat(
     if (res.status === 401 && csrfToken) onSessionExpired()
     throw new ApiError(res.status, errorMessage(data, res.status))
   }
-  if (!res.body) throw new ApiError(res.status, 'The browser could not read the answer')
+  if (!res.body) throw new ApiError(res.status, 'Browserul nu a putut citi răspunsul')
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()

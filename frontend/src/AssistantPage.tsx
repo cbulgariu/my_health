@@ -21,8 +21,8 @@ const MAX_TURNS = 20 // ...and at most this many messages per request
 
 const SOURCE_LABEL: Record<ChatSource['type'], string> = {
   document: 'Document',
-  prescription: 'Prescription of',
-  treatment: 'Treatment',
+  prescription: 'Rețeta pentru',
+  treatment: 'Tratament',
 }
 
 /** The conversation we send: only real text, the newest turns, cut to the server's limits. */
@@ -60,7 +60,7 @@ export default function AssistantPage() {
     setMessages([...conversation, reply])
     setInput('')
     setBusy(true)
-    setStatus('Thinking…')
+    setStatus('Mă gândesc…')
 
     const update = (change: (m: Message) => Message) =>
       setMessages((all) => all.map((m) => (m.id === reply.id ? change(m) : m)))
@@ -79,7 +79,7 @@ export default function AssistantPage() {
       )
     } catch (e) {
       if (!controller.signal.aborted) {
-        const message = e instanceof ApiError ? e.message : 'Could not reach the assistant'
+        const message = e instanceof ApiError ? e.message : 'Asistentul nu poate fi contactat'
         update((m) => ({ ...m, error: message }))
       }
     } finally {
@@ -103,22 +103,22 @@ export default function AssistantPage() {
 
   return (
     <main className="content">
-      <h1>Personal assistant</h1>
+      <h1>Asistent personal</h1>
       <p className="muted section-intro-text">
-        Ask questions about your own records, for example the latest value of an analysis or what a
-        consultation report said. The assistant reads the text of the PDFs you uploaded and your treatments.
-        It runs on this computer: nothing is sent to an outside service.
+        Pune întrebări despre propriile tale documente, de exemplu ultima valoare a unei analize sau ce spunea
+        un raport de consultație. Asistentul citește textul PDF-urilor încărcate și tratamentele tale.
+        Rulează pe acest calculator: nimic nu este trimis către un serviciu extern.
       </p>
       <p className="notice" role="note">
-        It is not a doctor and can make mistakes. Check every value in the original document. PDFs marked “No
-        readable text” (scans) cannot be read. An answer can take up to a minute.
+        Nu este medic și poate greși. Verifică fiecare valoare în documentul original. PDF-urile marcate „Fără
+        text lizibil” (scanări) nu pot fi citite. Un răspuns poate dura până la un minut.
       </p>
 
-      <section className="card chat" aria-label="Conversation">
+      <section className="card chat" aria-label="Conversație">
         <div className="chat-log" role="log" aria-live="polite">
           {messages.length === 0 && (
             <div className="chat-empty">
-              <p className="muted">Try one of these questions:</p>
+              <p className="muted">Încearcă una dintre aceste întrebări:</p>
               <div className="chips">
                 {EXAMPLES.map((q) => (
                   <button key={q} className="chip" disabled={busy} onClick={() => void ask(q)}>
@@ -132,7 +132,7 @@ export default function AssistantPage() {
             .filter((m) => m.role === 'user' || m.content || m.error || m.sources) // no empty bubble while waiting
             .map((m) => (
               <div key={m.id} className={`bubble bubble-${m.role}`}>
-                <span className="visually-hidden">{m.role === 'user' ? 'You: ' : 'Assistant: '}</span>
+                <span className="visually-hidden">{m.role === 'user' ? 'Tu: ' : 'Asistent: '}</span>
                 {m.content && <p className="bubble-text">{m.content}</p>}
                 {m.error && (
                   <p role="alert" className="error">
@@ -141,7 +141,7 @@ export default function AssistantPage() {
                 )}
                 {m.sources && m.sources.length > 0 && (
                   <div className="sources">
-                    <span className="muted">Looked at:</span>
+                    <span className="muted">Am consultat:</span>
                     <ul>
                       {m.sources.map((s) => (
                         <li key={`${s.type}-${s.id}`}>
@@ -160,13 +160,13 @@ export default function AssistantPage() {
 
         <form className="chat-form" onSubmit={onSubmit}>
           <label htmlFor="question" className="visually-hidden">
-            Your question
+            Întrebarea ta
           </label>
           <textarea
             id="question"
             rows={2}
             maxLength={MAX_QUESTION}
-            placeholder="Write your question… (Enter to send, Shift+Enter for a new line)"
+            placeholder="Scrie întrebarea… (Enter trimite, Shift+Enter adaugă un rând)"
             value={input}
             disabled={busy}
             onChange={(e) => setInput(e.target.value)}
@@ -175,16 +175,16 @@ export default function AssistantPage() {
           <div className="chat-actions">
             {messages.length > 0 && !busy && (
               <button type="button" className="btn btn-secondary" onClick={() => setMessages([])}>
-                New conversation
+                Conversație nouă
               </button>
             )}
             {busy ? (
               <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
-                Stop
+                Oprește
               </button>
             ) : (
               <button type="submit" className="btn btn-primary" disabled={!input.trim()}>
-                Send
+                Trimite
               </button>
             )}
           </div>

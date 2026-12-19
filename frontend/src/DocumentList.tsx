@@ -17,11 +17,11 @@ export default function DocumentList({ items, loading, error, searching, onEdit 
         {error}
       </p>
     )
-  if (loading) return <p className="muted">Loading…</p>
+  if (loading) return <p className="muted">Se încarcă…</p>
   if (items.length === 0)
     return (
       <p className="muted empty">
-        {searching ? 'No documents match your search.' : 'No documents in this category yet.'}
+        {searching ? 'Niciun document nu corespunde căutării.' : 'Nu există încă documente în această categorie.'}
       </p>
     )
 
@@ -31,12 +31,12 @@ export default function DocumentList({ items, loading, error, searching, onEdit 
       <thead>
         <tr>
           <th>Document</th>
-          <th>Date</th>
-          <th>Clinic / doctor</th>
-          <th>Uploaded</th>
-          <th>Size</th>
+          <th>Data</th>
+          <th>Clinică / medic</th>
+          <th>Încărcat</th>
+          <th>Mărime</th>
           <th>
-            <span className="visually-hidden">Actions</span>
+            <span className="visually-hidden">Acțiuni</span>
           </th>
         </tr>
       </thead>
@@ -49,19 +49,19 @@ export default function DocumentList({ items, loading, error, searching, onEdit 
                 {categoryLabel(d.category)} · {d.original_filename}
               </span>
               {!d.has_text && (
-                <span className="badge badge-warning" title="This PDF has no readable text (it may be a scan), so the assistant cannot read it.">
-                  No readable text
+                <span className="badge badge-warning" title="Acest PDF nu are text care poate fi citit (poate fi o scanare), deci asistentul nu îl poate citi.">
+                  Fără text lizibil
                 </span>
               )}
               {d.notes && (
                 <details className="doc-notes">
-                  <summary>Notes</summary>
+                  <summary>Observații</summary>
                   <p>{d.notes}</p>
                 </details>
               )}
             </td>
-            <td data-label="Date">{formatDay(d.document_date)}</td>
-            <td data-label="Clinic / doctor">
+            <td data-label="Data">{formatDay(d.document_date)}</td>
+            <td data-label="Clinică / medic">
               {d.facility || d.doctor ? (
                 <>
                   {d.facility}
@@ -72,14 +72,14 @@ export default function DocumentList({ items, loading, error, searching, onEdit 
                 <span className="muted">—</span>
               )}
             </td>
-            <td data-label="Uploaded">{formatDate(d.created_at)}</td>
-            <td data-label="Size">{formatSize(d.size_bytes)}</td>
+            <td data-label="Încărcat">{formatDate(d.created_at)}</td>
+            <td data-label="Mărime">{formatSize(d.size_bytes)}</td>
             <td className="actions">
               <a className="btn btn-secondary" href={downloadUrl(d.id)}>
-                Download
+                Descarcă
               </a>{' '}
               <button className="btn btn-secondary" onClick={() => onEdit(d)}>
-                Edit
+                Editează
               </button>
             </td>
           </tr>

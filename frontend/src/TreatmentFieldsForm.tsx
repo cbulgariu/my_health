@@ -14,20 +14,20 @@ export default function TreatmentFieldsForm({ idPrefix, values, onChange }: Prop
 
   return (
     <>
-      <label htmlFor={`${idPrefix}-name`}>Treatment</label>
+      <label htmlFor={`${idPrefix}-name`}>Tratament</label>
       <input
         id={`${idPrefix}-name`}
         type="text"
         required
         maxLength={200}
-        placeholder="e.g. Amoxicillin 500 mg"
+        placeholder="ex. Amoxicilină 500 mg"
         value={values.name}
         onChange={set('name')}
       />
 
       <div className="field-row">
         <div>
-          <label htmlFor={`${idPrefix}-start`}>Start date</label>
+          <label htmlFor={`${idPrefix}-start`}>Data de început</label>
           <input
             id={`${idPrefix}-start`}
             type="date"
@@ -38,7 +38,7 @@ export default function TreatmentFieldsForm({ idPrefix, values, onChange }: Prop
           />
         </div>
         <div>
-          <label htmlFor={`${idPrefix}-end`}>End date (optional)</label>
+          <label htmlFor={`${idPrefix}-end`}>Data de sfârșit (opțional)</label>
           <input
             id={`${idPrefix}-end`}
             type="date"
@@ -48,31 +48,31 @@ export default function TreatmentFieldsForm({ idPrefix, values, onChange }: Prop
           />
         </div>
       </div>
-      <p className="hint">Leave the end date empty if the treatment is still ongoing.</p>
+      <p className="hint">Lasă data de sfârșit goală dacă tratamentul este încă în curs.</p>
 
-      <label htmlFor={`${idPrefix}-reason`}>What it was for (optional)</label>
+      <label htmlFor={`${idPrefix}-reason`}>Pentru ce a fost (opțional)</label>
       <input
         id={`${idPrefix}-reason`}
         type="text"
         maxLength={200}
-        placeholder="e.g. Sinus infection"
+        placeholder="ex. Sinuzită"
         value={values.reason}
         onChange={set('reason')}
       />
 
-      <label htmlFor={`${idPrefix}-dose`}>Dose and frequency (optional)</label>
+      <label htmlFor={`${idPrefix}-dose`}>Doză și frecvență (opțional)</label>
       <input
         id={`${idPrefix}-dose`}
         type="text"
         maxLength={200}
-        placeholder="e.g. 500 mg, 3 times a day"
+        placeholder="ex. 500 mg, de 3 ori pe zi"
         value={values.dose}
         onChange={set('dose')}
       />
 
       <div className="field-row">
         <div>
-          <label htmlFor={`${idPrefix}-doctor`}>Doctor (optional)</label>
+          <label htmlFor={`${idPrefix}-doctor`}>Medic (opțional)</label>
           <input
             id={`${idPrefix}-doctor`}
             type="text"
@@ -82,7 +82,7 @@ export default function TreatmentFieldsForm({ idPrefix, values, onChange }: Prop
           />
         </div>
         <div>
-          <label htmlFor={`${idPrefix}-facility`}>Clinic or laboratory (optional)</label>
+          <label htmlFor={`${idPrefix}-facility`}>Clinică sau laborator (opțional)</label>
           <input
             id={`${idPrefix}-facility`}
             type="text"
@@ -93,7 +93,7 @@ export default function TreatmentFieldsForm({ idPrefix, values, onChange }: Prop
         </div>
       </div>
 
-      <label htmlFor={`${idPrefix}-notes`}>Notes (optional)</label>
+      <label htmlFor={`${idPrefix}-notes`}>Observații (opțional)</label>
       <textarea
         id={`${idPrefix}-notes`}
         rows={3}
@@ -109,7 +109,7 @@ export default function TreatmentFieldsForm({ idPrefix, values, onChange }: Prop
           checked={values.had_side_effects}
           onChange={(e) => onChange({ ...values, had_side_effects: e.target.checked })}
         />
-        I had side effects
+        Am avut reacții adverse
       </label>
     </>
   )

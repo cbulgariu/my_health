@@ -7,7 +7,7 @@ export default function AddPanel({ label, children }: { label: string; children:
       {/* The summary is the clickable header of <details>; styled as a primary button. */}
       <summary className="btn btn-primary add-button">
         <span className="when-closed">+ {label}</span>
-        <span className="when-open">Close</span>
+        <span className="when-open">Închide</span>
       </summary>
       {children}
     </details>

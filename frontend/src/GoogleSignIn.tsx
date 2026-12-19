@@ -29,7 +29,7 @@ function loadGoogleScript(): Promise<void> {
     script.src = GSI_SRC
     script.async = true
     script.onload = () => resolve()
-    script.onerror = () => reject(new Error('Could not load the Google script'))
+    script.onerror = () => reject(new Error('Nu s-a putut încărca scriptul Google'))
     document.head.appendChild(script)
   })
 }
@@ -45,7 +45,7 @@ export default function GoogleSignIn({ onCredential, onError, text = 'signin_wit
 
   useEffect(() => {
     if (!CLIENT_ID) {
-      onError('Google sign-in is not configured (VITE_GOOGLE_CLIENT_ID is missing).')
+      onError('Autentificarea cu Google nu este configurată (lipsește VITE_GOOGLE_CLIENT_ID).')
       return
     }
     let cancelled = false
@@ -67,7 +67,7 @@ export default function GoogleSignIn({ onCredential, onError, text = 'signin_wit
           text,
         })
       } catch (e) {
-        onError(e instanceof Error ? e.message : 'Google sign-in failed to start')
+        onError(e instanceof Error ? e.message : 'Autentificarea cu Google nu a putut porni')
       }
     })()
     return () => {

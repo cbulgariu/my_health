@@ -66,7 +66,7 @@ describe('errors', () => {
   it('falls back to a generic message when the body is not JSON', async () => {
     fetchMock.mockResolvedValue(new Response('<html>oops</html>', { status: 502 }))
     await expect(getMe()).rejects.toBeInstanceOf(ApiError)
-    await expect(getMe()).rejects.toThrow('Request failed (502)')
+    await expect(getMe()).rejects.toThrow('Cererea a eșuat (502)')
   })
 })
 

@@ -34,7 +34,7 @@ export default function EditTreatmentDialog({ treatment, onClose, onSaved }: Pro
       await updateTreatment(treatment.id, fields)
       onSaved()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save changes')
+      setError(err instanceof ApiError ? err.message : 'Nu s-au putut salva modificările')
       setBusy(false)
     }
   }
@@ -42,7 +42,7 @@ export default function EditTreatmentDialog({ treatment, onClose, onSaved }: Pro
   return (
     <dialog ref={dialog} className="dialog" onClose={onClose} aria-labelledby="edit-treatment-title">
       <form onSubmit={submit}>
-        <h2 id="edit-treatment-title">Edit treatment</h2>
+        <h2 id="edit-treatment-title">Editează tratamentul</h2>
         <TreatmentFieldsForm idPrefix="edit-treatment" values={fields} onChange={setFields} />
         {error && (
           <p role="alert" className="error">
@@ -51,10 +51,10 @@ export default function EditTreatmentDialog({ treatment, onClose, onSaved }: Pro
         )}
         <div className="dialog-actions">
           <button type="button" className="btn btn-secondary" onClick={() => dialog.current?.close()}>
-            Cancel
+            Anulează
           </button>
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saving…' : 'Save'}
+            {busy ? 'Se salvează…' : 'Salvează'}
           </button>
         </div>
       </form>

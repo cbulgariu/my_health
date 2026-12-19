@@ -27,29 +27,29 @@ export default function UploadForm({ category, onUploaded }: Props) {
     // awaited something, so using it after the upload would throw.
     const form = e.currentTarget
     const file = fileInput.current?.files?.[0]
-    if (!file) return setError('Choose a PDF file first.')
+    if (!file) return setError('Alege mai întâi un fișier PDF.')
     // Quick check for a friendlier message. The backend is the real gatekeeper.
-    if (!file.name.toLowerCase().endsWith('.pdf')) return setError('Only PDF files are accepted.')
+    if (!file.name.toLowerCase().endsWith('.pdf')) return setError('Sunt acceptate doar fișiere PDF.')
 
     setBusy(true)
     try {
       await uploadDocument(category, fields, file)
-      setSuccess(`Uploaded “${fields.title}”.`)
+      setSuccess(`Am încărcat „${fields.title}”.`)
       setFields(EMPTY_FIELDS)
       form.reset() // clears the file input
       onUploaded()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Upload failed')
+      setError(err instanceof ApiError ? err.message : 'Încărcarea a eșuat')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <AddPanel label="Add a document">
+    <AddPanel label="Adaugă un document">
       <form className="card upload-form" onSubmit={submit}>
-        <h2>Upload to {categoryLabel(category)}</h2>
-        <label htmlFor="file">PDF file</label>
+        <h2>Încarcă în {categoryLabel(category)}</h2>
+        <label htmlFor="file">Fișier PDF</label>
         <input id="file" ref={fileInput} type="file" accept="application/pdf,.pdf" onChange={onFileChange} />
         <DocumentFieldsForm idPrefix="upload" values={fields} onChange={setFields} />
         <div aria-live="polite">
@@ -61,7 +61,7 @@ export default function UploadForm({ category, onUploaded }: Props) {
           {success && <p className="success">{success}</p>}
         </div>
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Uploading…' : 'Upload'}
+          {busy ? 'Se încarcă…' : 'Încarcă'}
         </button>
       </form>
     </AddPanel>

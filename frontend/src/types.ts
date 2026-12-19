@@ -5,21 +5,21 @@ export type Category = 'lab_test' | 'consultation' | 'imaging'
 export const CATEGORIES: { value: Category; label: string; description: string }[] = [
   {
     value: 'lab_test',
-    label: 'Laboratory tests',
+    label: 'Analize de laborator',
     description:
-      'Results of blood, urine and other laboratory analyses. Add each report with the date it was taken, so you can find it and compare values over time.',
+      'Rezultatele analizelor de sânge, urină și alte analize de laborator. Adaugă fiecare buletin cu data recoltării, ca să-l găsești ușor și să poți compara valorile în timp.',
   },
   {
     value: 'consultation',
-    label: 'Consultations',
+    label: 'Consultații',
     description:
-      'Reports and letters from doctor visits: diagnoses, recommendations and follow-up plans, filed by the date of the visit.',
+      'Rapoarte și scrisori medicale de la vizitele la medic: diagnostice, recomandări și planuri de urmărire, ordonate după data vizitei.',
   },
   {
     value: 'imaging',
-    label: 'Imaging',
+    label: 'Imagistică',
     description:
-      'Scans and their written reports: X-ray, ultrasound, CT, MRI and similar investigations.',
+      'Investigații imagistice și rapoartele lor: radiografie, ecografie, CT, RMN și altele asemenea.',
   },
 ]
 
