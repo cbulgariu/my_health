@@ -58,6 +58,11 @@ function Prescriptions({ treatment, onChanged }: { treatment: Treatment; onChang
             <li key={f.id}>
               <a href={prescriptionUrl(treatment.id, f.id)}>{f.original_filename}</a>{' '}
               <span className="muted">({formatSize(f.size_bytes)})</span>{' '}
+              {!f.has_text && (
+                <span className="badge badge-warning" title="No readable text: the assistant cannot read this file.">
+                  No readable text
+                </span>
+              )}{' '}
               <button className="link-button" disabled={busy} onClick={() => remove(f.id, f.original_filename)}>
                 Remove
               </button>

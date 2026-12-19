@@ -48,6 +48,14 @@ PDF only, up to `MAX_UPLOAD_MB` (default 10). Files are stored in the `uploads` 
 - `PATCH /api/documents/{id}`: edit title, date, clinic, doctor or notes (never the PDF itself)
 - `GET /api/documents/{id}/download`
 
+## Text extraction (groundwork for the assistant)
+
+On every PDF upload (documents and prescriptions) the text is read with `pypdf` and stored in `document_chunks`, in the same transaction as the upload. A PDF without readable text (for example a scan: there is no OCR) is saved normally and flagged `has_text: false`; the UI shows "No readable text". Limits: 200 pages and 500,000 characters per file. Files uploaded earlier are processed once with:
+
+```
+docker compose exec -T backend python -m app.scripts.extract_text
+```
+
 ## Treatments API
 
 A separate section (not a document category): treatments the person took, with dates and optional prescription PDFs (up to 10 per treatment; `MAX_FILES_PER_TREATMENT` in `services/treatments.py`).

@@ -15,6 +15,7 @@ from app.config import settings
 from app.models import Document, DocumentCategory, User
 from app.schemas.documents import DocumentMetadata, DocumentUpdate
 from app.services.storage import FileStorage
+from app.services.text_extraction import index_pdf
 
 CHUNK_SIZE = 64 * 1024
 PDF_MAGIC = b"%PDF-"  # every real PDF starts with these bytes
@@ -118,6 +119,9 @@ def upload_document(
     )
     db.add(document)
     try:
+        db.flush()  # gives the document its id
+        # Same transaction: the document and its text chunks are saved together or not at all.
+        document.has_text = index_pdf(db, storage, stored.storage_key, user.id, document_id=document.id)
         db.commit()
     except BaseException:
         db.rollback()

@@ -48,6 +48,11 @@ export default function DocumentList({ items, loading, error, searching, onEdit 
               <span className="doc-sub">
                 {categoryLabel(d.category)} · {d.original_filename}
               </span>
+              {!d.has_text && (
+                <span className="badge badge-warning" title="This PDF has no readable text (it may be a scan), so the assistant cannot read it.">
+                  No readable text
+                </span>
+              )}
               {d.notes && (
                 <details className="doc-notes">
                   <summary>Notes</summary>
