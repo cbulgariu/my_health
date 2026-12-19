@@ -73,7 +73,7 @@ docker compose --profile assistant up -d
 docker compose exec ollama ollama pull qwen3:4b-instruct
 ```
 
-Without it the chat returns an `error` event saying the assistant is not running. Settings: `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_NUM_CTX` (see `config.py`). The model needs roughly 4 GB of free RAM. On a 4-core CPU a first answer took 30-80 seconds (about 4 tokens per second). Use the `-instruct` variant: plain `qwen3:4b` writes out its reasoning and is far too slow. The assistant is not a doctor: answers must be checked against the original document.
+In the app, open **Personal assistant** in the top menu. The conversation lives only in the page (it is not stored); "New conversation" clears it. Without the model running, the chat returns an `error` event saying the assistant is not running. Settings: `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_NUM_CTX` (see `config.py`). The model needs roughly 4 GB of free RAM. On a 4-core CPU a first answer took 30-80 seconds (about 4 tokens per second). Use the `-instruct` variant: plain `qwen3:4b` writes out its reasoning and is far too slow. The assistant is not a doctor: answers must be checked against the original document.
 
 ## Treatments API
 

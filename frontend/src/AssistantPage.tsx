@@ -1,0 +1,195 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { ApiError, streamChat } from './api'
+import { formatDay } from './format'
+import type { ChatSource, ChatTurn } from './types'
+
+type Message = {
+  id: number
+  role: 'user' | 'assistant'
+  content: string
+  sources?: ChatSource[]
+  error?: string
+}
+
+const EXAMPLES = [
+  'Care este ultima valoare pentru TGO din analizele mele?',
+  'Adu-mi aminte de raportul consultației de la ORL.',
+  'Ce tratamente urmez în prezent?',
+]
+const MAX_QUESTION = 2000 // the server accepts at most this many characters per message
+const MAX_TURNS = 20 // ...and at most this many messages per request
+
+const SOURCE_LABEL: Record<ChatSource['type'], string> = {
+  document: 'Document',
+  prescription: 'Prescription of',
+  treatment: 'Treatment',
+}
+
+/** The conversation we send: only real text, the newest turns, cut to the server's limits. */
+function toTurns(messages: Message[]): ChatTurn[] {
+  return messages
+    .filter((m) => m.content.trim())
+    .slice(-MAX_TURNS)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_QUESTION) }))
+}
+
+export default function AssistantPage() {
+  const [messages, setMessages] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const nextId = useRef(1)
+  const abort = useRef<AbortController | null>(null)
+  const end = useRef<HTMLDivElement>(null)
+
+  useEffect(() => () => abort.current?.abort(), []) // leaving the page stops the answer
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'end' })
+  }, [messages, status])
+
+  async function ask(question: string) {
+    const text = question.trim()
+    if (!text || busy) return
+    const user: Message = { id: nextId.current++, role: 'user', content: text }
+    const reply: Message = {
+      id: nextId.current++,
+      role: 'assistant',
+      content: '',
+    }
+    const conversation = [...messages, user]
+    setMessages([...conversation, reply])
+    setInput('')
+    setBusy(true)
+    setStatus('Thinking…')
+
+    const update = (change: (m: Message) => Message) =>
+      setMessages((all) => all.map((m) => (m.id === reply.id ? change(m) : m)))
+    const controller = new AbortController()
+    abort.current = controller
+    try {
+      await streamChat(
+        toTurns(conversation),
+        (event) => {
+          if (event.type === 'token') update((m) => ({ ...m, content: m.content + event.text }))
+          else if (event.type === 'status') setStatus(event.text)
+          else if (event.type === 'sources') update((m) => ({ ...m, sources: event.items }))
+          else if (event.type === 'error') update((m) => ({ ...m, error: event.text }))
+        },
+        controller.signal,
+      )
+    } catch (e) {
+      if (!controller.signal.aborted) {
+        const message = e instanceof ApiError ? e.message : 'Could not reach the assistant'
+        update((m) => ({ ...m, error: message }))
+      }
+    } finally {
+      setBusy(false)
+      setStatus('')
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    void ask(input)
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // Enter sends, Shift+Enter adds a line. Not while an input method (IME) is composing text.
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      void ask(input)
+    }
+  }
+
+  return (
+    <main className="content">
+      <h1>Personal assistant</h1>
+      <p className="muted section-intro-text">
+        Ask questions about your own records, for example the latest value of an analysis or what a
+        consultation report said. The assistant reads the text of the PDFs you uploaded and your treatments.
+        It runs on this computer: nothing is sent to an outside service.
+      </p>
+      <p className="notice" role="note">
+        It is not a doctor and can make mistakes. Check every value in the original document. PDFs marked “No
+        readable text” (scans) cannot be read. An answer can take up to a minute.
+      </p>
+
+      <section className="card chat" aria-label="Conversation">
+        <div className="chat-log" role="log" aria-live="polite">
+          {messages.length === 0 && (
+            <div className="chat-empty">
+              <p className="muted">Try one of these questions:</p>
+              <div className="chips">
+                {EXAMPLES.map((q) => (
+                  <button key={q} className="chip" disabled={busy} onClick={() => void ask(q)}>
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages
+            .filter((m) => m.role === 'user' || m.content || m.error || m.sources) // no empty bubble while waiting
+            .map((m) => (
+              <div key={m.id} className={`bubble bubble-${m.role}`}>
+                <span className="visually-hidden">{m.role === 'user' ? 'You: ' : 'Assistant: '}</span>
+                {m.content && <p className="bubble-text">{m.content}</p>}
+                {m.error && (
+                  <p role="alert" className="error">
+                    {m.error}
+                  </p>
+                )}
+                {m.sources && m.sources.length > 0 && (
+                  <div className="sources">
+                    <span className="muted">Looked at:</span>
+                    <ul>
+                      {m.sources.map((s) => (
+                        <li key={`${s.type}-${s.id}`}>
+                          {SOURCE_LABEL[s.type]} <strong>{s.title}</strong>{' '}
+                          <span className="muted">({formatDay(s.date)})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ))}
+          {busy && <p className="muted chat-status">{status}</p>}
+          <div ref={end} />
+        </div>
+
+        <form className="chat-form" onSubmit={onSubmit}>
+          <label htmlFor="question" className="visually-hidden">
+            Your question
+          </label>
+          <textarea
+            id="question"
+            rows={2}
+            maxLength={MAX_QUESTION}
+            placeholder="Write your question… (Enter to send, Shift+Enter for a new line)"
+            value={input}
+            disabled={busy}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          <div className="chat-actions">
+            {messages.length > 0 && !busy && (
+              <button type="button" className="btn btn-secondary" onClick={() => setMessages([])}>
+                New conversation
+              </button>
+            )}
+            {busy ? (
+              <button type="button" className="btn btn-secondary" onClick={() => abort.current?.abort()}>
+                Stop
+              </button>
+            ) : (
+              <button type="submit" className="btn btn-primary" disabled={!input.trim()}>
+                Send
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+    </main>
+  )
+}

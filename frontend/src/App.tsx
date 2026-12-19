@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getMe, setCsrfToken, setSessionExpiredHandler } from './api'
+import AssistantPage from './AssistantPage'
 import AuthPage from './AuthPage'
 import DocumentsPage from './DocumentsPage'
 import Header, { type View } from './Header'
@@ -37,7 +38,9 @@ export default function App() {
   return (
     <div className="page">
       <Header auth={auth} view={view} onViewChange={setView} onLoggedOut={onLoggedOut} />
-      {view === 'documents' ? <DocumentsPage /> : <TreatmentsPage />}
+      {view === 'documents' && <DocumentsPage />}
+      {view === 'treatments' && <TreatmentsPage />}
+      {view === 'assistant' && <AssistantPage />}
     </div>
   )
 }

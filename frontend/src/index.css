@@ -602,3 +602,90 @@ input[type='checkbox'] {
   margin: 0;
   max-width: 46rem;
 }
+
+/* ---- personal assistant ---- */
+.notice {
+  margin: 0.75rem 0 1rem;
+  padding: 0.6rem 0.9rem;
+  background: #fff8e6;
+  border: 1px solid #f0d58a;
+  border-radius: var(--radius);
+  color: #5c4300;
+  font-size: 0.92rem;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 14rem;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+.bubble {
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.bubble-user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+}
+.bubble-assistant {
+  align-self: flex-start;
+  background: #f3f6f7;
+  border: 1px solid var(--border);
+}
+.bubble-text {
+  margin: 0;
+  white-space: pre-wrap; /* keep the line breaks of the answer */
+}
+.sources {
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.sources ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+}
+.chat-status {
+  margin: 0;
+  font-style: italic;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chip {
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  cursor: pointer;
+  text-align: left;
+}
+.chip:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.chat-form textarea {
+  resize: vertical;
+}
+.chat-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
