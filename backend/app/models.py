@@ -13,8 +13,10 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    Index,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -181,6 +183,12 @@ class DocumentChunk(Base):
     __table_args__ = (
         CheckConstraint(
             "(document_id IS NULL) <> (treatment_file_id IS NULL)", name="ck_chunks_one_source"
+        ),
+        # Full-text index; the search query must use this exact expression (services/search.py).
+        Index(
+            "ix_document_chunks_fts",
+            text("to_tsvector('ro_unaccent'::regconfig, content)"),
+            postgresql_using="gin",
         ),
     )
 

@@ -19,6 +19,7 @@ from app.config import settings  # noqa: E402
 from app.db import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers.auth import get_google_verifier  # noqa: E402
+from app.search_setup import create_search_config  # noqa: E402
 from app.services.google import GoogleIdentity, InvalidGoogleToken  # noqa: E402
 from app.services.storage import LocalFileStorage, get_storage  # noqa: E402
 
@@ -43,6 +44,8 @@ def engine():
     # can never be out of date after a model change. Only ever the test database (guarded above).
     assert eng.url.database == TEST_DB_NAME
     Base.metadata.drop_all(eng)
+    with eng.begin() as conn:
+        create_search_config(conn)  # the text index in the models needs it (migration 0006 does the same)
     Base.metadata.create_all(eng)
     yield eng
     eng.dispose()
