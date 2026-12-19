@@ -117,6 +117,8 @@ export const updateDocument = (id: string, fields: DocumentFields) =>
   })
 // Downloads are a plain link: the browser sends the cookie and saves the attachment.
 export const downloadUrl = (id: string) => `/api/documents/${id}/download`
+// Same file, but shown in the browser's PDF viewer instead of being saved.
+export const viewUrl = (id: string) => `/api/documents/${id}/view`
 
 // ---- treatments ----
 export const listTreatments = (status: TreatmentStatus | '', search: string, on: string) => {
@@ -152,6 +154,8 @@ export const removePrescription = (id: string, fileId: string) =>
   request<void>(`/api/treatments/${id}/files/${fileId}`, { method: 'DELETE' })
 export const prescriptionUrl = (id: string, fileId: string) =>
   `/api/treatments/${id}/files/${fileId}/download`
+export const prescriptionViewUrl = (id: string, fileId: string) =>
+  `/api/treatments/${id}/files/${fileId}/view`
 
 /** Upload several prescription files, one request each. Returns a message per file that failed. */
 export async function addPrescriptions(id: string, files: File[]): Promise<string[]> {

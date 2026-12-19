@@ -94,6 +94,16 @@ def add_file(
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File is too large")
 
 
+def _owned_file_pdf(
+    treatment_id: uuid.UUID, file_id: uuid.UUID, user: User, db: DbSession, storage: FileStorage, inline: bool
+):
+    try:
+        file = treatments_service.get_owned_file(db, user, treatment_id, file_id)
+    except treatments_service.TreatmentNotFound:
+        raise NOT_FOUND
+    return pdf_download(storage, file.storage_key, file.original_filename, file.size_bytes, inline)
+
+
 @router.get("/{treatment_id}/files/{file_id}/download")
 def download_file(
     treatment_id: uuid.UUID,
@@ -102,11 +112,19 @@ def download_file(
     db: DbSession = Depends(get_db),
     storage: FileStorage = Depends(get_storage),
 ):
-    try:
-        file = treatments_service.get_owned_file(db, user, treatment_id, file_id)
-    except treatments_service.TreatmentNotFound:
-        raise NOT_FOUND
-    return pdf_download(storage, file.storage_key, file.original_filename, file.size_bytes)
+    return _owned_file_pdf(treatment_id, file_id, user, db, storage, inline=False)
+
+
+@router.get("/{treatment_id}/files/{file_id}/view")
+def view_file(
+    treatment_id: uuid.UUID,
+    file_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: DbSession = Depends(get_db),
+    storage: FileStorage = Depends(get_storage),
+):
+    """Same file as /download, shown in the browser's PDF viewer."""
+    return _owned_file_pdf(treatment_id, file_id, user, db, storage, inline=True)
 
 
 @router.delete("/{treatment_id}/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)

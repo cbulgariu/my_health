@@ -84,6 +84,8 @@ A separate section (not a document category): treatments the person took, with d
 - `GET /api/treatments/{id}`, `PATCH /api/treatments/{id}`
 - `POST /api/treatments/{id}/files` (one prescription PDF per request), `GET .../files/{file_id}/download`, `DELETE .../files/{file_id}`
 
+`GET /api/documents/{id}/view` and `GET /api/treatments/{id}/files/{file_id}/view` return the same PDF as `/download`, but inline, so the browser shows it in its own viewer (the "Vezi" links open it in a new tab).
+
 Same rules as documents: login, CSRF on writes, ownership checked in every query.
 
 All document and treatment endpoints require login; writes also need the `X-CSRF-Token` header. Try it in http://localhost:8000/docs.

@@ -100,4 +100,13 @@ describe('DocumentList', () => {
     )
     expect(screen.getAllByText('Fără text lizibil')).toHaveLength(1)
   })
+
+  it('opens the PDF in a new tab, safely, next to the download link', () => {
+    render(<DocumentList {...props} items={[doc({ id: 'abc', title: 'Brain MRI' })]} />)
+    const view = screen.getByRole('link', { name: /Vezi Brain MRI/ })
+    expect(view).toHaveAttribute('href', '/api/documents/abc/view')
+    expect(view).toHaveAttribute('target', '_blank')
+    expect(view).toHaveAttribute('rel', expect.stringContaining('noopener'))
+    expect(screen.getByRole('link', { name: 'Descarcă' })).toHaveAttribute('href', '/api/documents/abc/download')
+  })
 })
