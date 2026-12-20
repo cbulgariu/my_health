@@ -271,3 +271,25 @@ def test_excerpt_keeps_the_line_that_matched_even_late_in_a_long_chunk():
     assert "25.4 U/L" in excerpt(chunk, "tgo  Ț")  # case and accents do not matter
     assert excerpt("short", "TGO") == "short"
     assert excerpt(chunk, "nimic").startswith("x x")  # no match: the start, as before
+
+
+def test_old_tool_results_are_dropped_to_fit_a_prompt_budget():
+    from app.services.assistant import fit_to_budget
+
+    def msgs():
+        return [
+            {"role": "system", "content": "s" * 100},
+            {"role": "tool", "content": "a" * 5000},
+            {"role": "tool", "content": "b" * 5000},
+            {"role": "tool", "content": "c" * 5000},
+        ]
+
+    m = msgs()
+    fit_to_budget(m, None)
+    assert [len(x["content"]) for x in m] == [100, 5000, 5000, 5000]  # no budget: untouched
+    fit_to_budget(m, 6000)
+    assert m[1]["content"].startswith("[rezultat anterior omis") and m[2]["content"].startswith("[rezultat anterior omis")
+    assert m[3]["content"] == "c" * 5000  # the newest result is kept whole when it fits
+    m = msgs()
+    fit_to_budget(m, 2000)
+    assert sum(len(x["content"]) for x in m) <= 2000 + 150 and m[3]["content"].startswith("ccc")

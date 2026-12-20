@@ -181,7 +181,7 @@ def test_a_long_or_repeated_limit_is_reported_with_the_providers_reason(monkeypa
     )
     with pytest.raises(LLMUnavailable, match="busy"):
         list(client().chat([], []))
-    assert waits == [2.0] and len(calls) == 2  # tried exactly twice
+    assert waits == [2.0] * online_llm.MAX_RETRIES and len(calls) == online_llm.MAX_RETRIES + 1
 
 
 def test_the_prompt_mentions_removed_data_only_for_the_online_model(client, storage, use_llm):
