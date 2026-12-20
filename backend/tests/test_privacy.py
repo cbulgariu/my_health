@@ -73,3 +73,19 @@ def test_name_hints_from_the_account_email():
     assert names_from_email("claudiu.bulgariu@gmail.com") == ["claudiu", "bulgariu"]
     assert names_from_email("a.b@x.io") == []
     assert Redactor(names=[]).has_identity is False and R.has_identity is True
+
+
+def test_doctor_names_are_removed_only_when_asked():
+    text = "Trimitator: Dr. Covali Angela\nMedic: Tudor Ecaterina\nDr. Ionescu\nLDH 185 U/L <225\nValidat de Dr. X"
+    assert Redactor(names=["Ion Popescu"]).clean(text) == text  # default: kept
+    r = Redactor(names=["Ion Popescu"], drop_doctors=True)
+    assert r.clean(text) == "LDH 185 U/L <225\n"
+    assert r.clean('[{"nume": "Amox", "medic": "Dr. Ionescu", "doza": "1"}]') == '[{"nume": "Amox", "medic": null, "doza": "1"}]'
+    assert r.clean("Medicamentul a fost bun") == "Medicamentul a fost bun"  # a label, not the start of a word
+
+
+def test_the_note_for_the_model_says_data_was_removed_not_missing():
+    on = Redactor(names=["Ion Popescu"], drop_doctors=True).note_for_the_model
+    off = Redactor(names=["Ion Popescu"]).note_for_the_model
+    assert "eliminate intenționat" in off and "nu spune că lipsesc" in off
+    assert "medicilor" in on and "medicilor" not in off

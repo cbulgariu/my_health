@@ -65,6 +65,7 @@ MAX_AUTO_WAIT = 20  # seconds: a per-minute limit clears by itself, so wait for 
 class OnlineClient:
     def __init__(self, url: str, api_key: str, model: str, redactor: Redactor) -> None:
         self.url, self.api_key, self.model, self.redactor = url.rstrip("/"), api_key, model, redactor
+        self.privacy_note = redactor.note_for_the_model  # the agent adds it to the system prompt
 
     def _post(self, body: dict[str, Any]):
         """Send the request. If the per-minute limit is hit, wait a few seconds and try once more."""
