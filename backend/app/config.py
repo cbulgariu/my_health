@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     online_llm_model: str = ""
     # Personal data to remove before anything is sent online. Comma separated.
     anon_names: str = ""  # your full name and variants, e.g. "Popescu Ion, Ion Popescu"
+    anon_doctors: bool = False  # also remove doctor names (lines "Medic:", "Trimitator:"...)
     anon_terms: str = ""  # anything else that identifies you: address, phone, birth date...
 
     # Local language model (Ollama). Started with: docker compose --profile assistant up -d

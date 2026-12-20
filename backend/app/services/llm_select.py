@@ -30,7 +30,9 @@ def get_llm(user: User = Depends(get_current_user)) -> LLMClient:
             return _Unavailable("Online mode needs ONLINE_LLM_URL, ONLINE_LLM_API_KEY and ONLINE_LLM_MODEL in .env")
         # The name hints taken from the account email are used only here, on this computer.
         redactor = Redactor(
-            names=[*settings.anon_name_list, *names_from_email(user.email)], terms=settings.anon_term_list
+            names=[*settings.anon_name_list, *names_from_email(user.email)],
+            terms=settings.anon_term_list,
+            drop_doctors=settings.anon_doctors,
         )
         return OnlineClient(
             settings.online_llm_url, settings.online_llm_api_key, settings.online_llm_model, redactor

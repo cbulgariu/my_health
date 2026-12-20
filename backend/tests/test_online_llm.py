@@ -10,6 +10,7 @@ from app.services.llm import LLMUnavailable, OllamaClient, TokenDelta, ToolCall
 from app.services.llm_select import get_llm
 from app.services.online_llm import OnlineClient, to_openai_messages
 from app.services.privacy import Redactor
+from tests.test_assistant import use_llm  # noqa: F401  (a fixture)
 from tests.test_assistant import FakeLLM, chat
 from tests.test_documents import register
 
@@ -181,3 +182,18 @@ def test_a_long_or_repeated_limit_is_reported_with_the_providers_reason(monkeypa
     with pytest.raises(LLMUnavailable, match="busy"):
         list(client().chat([], []))
     assert waits == [2.0] * online_llm.MAX_RETRIES and len(calls) == online_llm.MAX_RETRIES + 1
+
+
+def test_the_prompt_mentions_removed_data_only_for_the_online_model(client, storage, use_llm):
+    from tests.test_assistant import FakeLLM, chat
+
+    class Online(FakeLLM):
+        privacy_note = Redactor(names=["Ion Popescu"]).note_for_the_model
+
+    h = register(client)
+    for llm in (FakeLLM([TokenDelta("a")]), Online([TokenDelta("b")])):
+        use_llm(llm)
+        chat(client, h, {"role": "user", "content": "q"})
+        system = llm.calls[0][0][0]["content"]
+        assert "fără Markdown" in system  # in both modes
+        assert ("eliminate intenționat" in system) == isinstance(llm, Online)

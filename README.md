@@ -76,7 +76,7 @@ docker compose exec ollama ollama pull qwen3:4b-instruct
 ### Local or online model (`LLM_MODE` in `.env`)
 
 - `LLM_MODE=local` (default): the Ollama model above. Nothing leaves this computer.
-- `LLM_MODE=online`: a stronger model from any service with an OpenAI-style chat API. Set `ONLINE_LLM_URL`, `ONLINE_LLM_API_KEY`, `ONLINE_LLM_MODEL` and **`ANON_NAMES`** (your full name and variants; `ANON_TERMS` for an address, phone...), then restart the backend (`docker compose up -d backend`). The page tells which mode is active.
+- `LLM_MODE=online`: a stronger model from any service with an OpenAI-style chat API. Set `ONLINE_LLM_URL`, `ONLINE_LLM_API_KEY`, `ONLINE_LLM_MODEL` and **`ANON_NAMES`** (your full name and variants; `ANON_DOCTORS=true` (default `false`) also removes doctor names (lines starting with "Medic", "Dr", "Trimitator", "Trimis de", "Semnat", "Validat"), at the price of not being able to ask about doctors. `ANON_TERMS` for an address, phone...), then restart the backend (`docker compose up -d backend`). The page tells which mode is active.
 
 Before anything is sent online, `services/privacy.py` removes: your name (any case, with or without diacritics, plus words from the account email), CNP and other long numbers (barcodes, order ids), phone numbers, emails, and the report lines about the person (Pacient, CNP, Data nașterii, Sex, Adresa, Telefon...). Lab values, units, reference ranges, dates, document titles and the laboratory are kept, because they are what the question is about. Without a known name the online mode refuses to send anything.
 
