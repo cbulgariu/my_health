@@ -106,6 +106,22 @@ class Event:
     sources: tuple[Source, ...] = ()
 
 
+def fit_to_budget(messages: list[dict], max_chars: int | None) -> None:
+    """Keep the prompt under `max_chars` (online plans limit tokens per minute): replace the OLDEST tool
+    results by a short stub until it fits, then cut the newest one if it is still too long."""
+    if not max_chars:
+        return
+    tools = [m for m in messages if m["role"] == "tool"]
+    for m in tools[:-1]:
+        if sum(len(x["content"]) for x in messages) <= max_chars:
+            return
+        m["content"] = "[rezultat anterior omis pentru a economisi spațiu]"
+    excess = sum(len(x["content"]) for x in messages) - max_chars
+    if excess > 0 and tools:
+        keep = max(len(tools[-1]["content"]) - excess, 500)
+        tools[-1]["content"] = tools[-1]["content"][:keep]
+
+
 def _run_search(db: DbSession, user: User, args: dict[str, Any], sources: dict) -> str:
     query = str(args.get("query") or "")[:200]
     sort = args.get("sort") if args.get("sort") in ("relevance", "date") else "relevance"
@@ -165,6 +181,7 @@ def answer(
     for step in range(MAX_STEPS + 1):
         tools = TOOLS if step < MAX_STEPS else []  # last round: no tools, the model must answer
         text, calls = "", []
+        fit_to_budget(messages, getattr(llm, "max_prompt_chars", None))
         for item in llm.chat(messages, tools):
             if isinstance(item, TokenDelta):
                 text += item.text

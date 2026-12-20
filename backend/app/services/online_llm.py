@@ -59,17 +59,21 @@ def _reason(response) -> str:
         return "no details"
 
 
-MAX_AUTO_WAIT = 20  # seconds: a per-minute limit clears by itself, so wait for it once
+MAX_PROMPT_CHARS = 8000  # about 3,000 tokens: with the answer, one request stays under an 8,000 tokens/minute plan
+MAX_RETRIES = 4  # a broad question makes several requests; each may have to wait for the minute to pass
+MAX_AUTO_WAIT = 60  # seconds: a per-minute limit clears by itself (the chat sends pings meanwhile), so wait for it
 
 
 class OnlineClient:
+    max_prompt_chars = MAX_PROMPT_CHARS  # the agent shrinks old tool results to fit
+
     def __init__(self, url: str, api_key: str, model: str, redactor: Redactor) -> None:
         self.url, self.api_key, self.model, self.redactor = url.rstrip("/"), api_key, model, redactor
         self.privacy_note = redactor.note_for_the_model  # the agent adds it to the system prompt
 
     def _post(self, body: dict[str, Any]):
-        """Send the request. If the per-minute limit is hit, wait a few seconds and try once more."""
-        for attempt in (1, 2):
+        """Send the request. If the per-minute limit is hit, wait and try again, a few times."""
+        for attempt in range(MAX_RETRIES + 1):
             try:
                 response = requests.post(
                     f"{self.url}/chat/completions",
@@ -81,7 +85,7 @@ class OnlineClient:
             except requests.RequestException as exc:
                 raise LLMUnavailable("The online assistant cannot be reached") from exc
             wait = _retry_after(response)
-            if response.status_code == 429 and attempt == 1 and wait <= MAX_AUTO_WAIT:
+            if response.status_code == 429 and attempt < MAX_RETRIES and wait <= MAX_AUTO_WAIT:
                 response.close()
                 time.sleep(wait)  # nothing was streamed yet, so trying again is safe
                 continue
