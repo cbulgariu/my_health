@@ -58,27 +58,17 @@ docker compose exec -T backend python -m app.scripts.extract_text
 
 ## Search in PDF text
 
-`GET /api/search?q=...&limit=8&sort=relevance|date` returns the pieces (chunks) of **your own** PDFs that contain the words of `q`, with the document title, date and category (or the treatment name for a prescription). It uses PostgreSQL full-text search (slashes count as spaces, so "GOT/AST/TGO" is three searchable names) with a Romanian config that also ignores accents (`ro_unaccent`, created by migration 0006; needs the `unaccent` extension). The words are joined with OR, so a whole question works; chunks matching more words rank higher. `sort=date` puts the newest source first ("the latest value"). This is what the assistant will call; there is no LLM yet.
+`GET /api/search?q=...&limit=8&sort=relevance|date` returns the pieces (chunks) of **your own** PDFs that contain the words of `q`, with the document title, date and category (or the treatment name for a prescription). It uses PostgreSQL full-text search (slashes count as spaces, so "GOT/AST/TGO" is three searchable names) with a Romanian config that also ignores accents (`ro_unaccent`, created by migration 0006; needs the `unaccent` extension). The words are joined with OR, so a whole question works; chunks matching more words rank higher. `sort=date` puts the newest source first ("the latest value"). This is what the assistant will call; the model is described below.
 
 ## Personal assistant (backend)
 
 `POST /api/assistant/chat` with `{"messages": [{"role": "user", "content": "..."}]}` (the whole conversation, at most 20 messages; only `user` and `assistant` roles are accepted, the last one must be from the user). The answer is streamed as one JSON object per line: `status`, `token`, then `sources` (what the agent looked at), `done`, or `error`.
 
-A small agent runs a local model with two tools, `search_documents` (the search above) and `list_treatments`, in at most 4 rounds. The model never touches the database: tools go through the same owner-filtered services as the rest of the app, and document text is passed to the model as data, not instructions. One question is answered at a time: a second question waits its turn (up to 2 minutes) instead of failing. While the model thinks, the stream sends a `ping` line every 2 seconds; that is how the server notices that the browser has left and frees the assistant.
+A small agent runs an online model with two tools, `search_documents` (the search above) and `list_treatments`, in at most 4 rounds. The model never touches the database: tools go through the same owner-filtered services as the rest of the app, and document text is passed to the model as data, not instructions. One question is answered at a time: a second question waits its turn (up to 2 minutes) instead of failing. While the model thinks, the stream sends a `ping` line every 2 seconds; that is how the server notices that the browser has left and frees the assistant.
 
-The model runs locally in [Ollama](https://ollama.com), so it costs nothing and your documents never leave this computer. It is optional:
+The model is an online one, from any service with an OpenAI-style chat API. Set `ONLINE_LLM_URL`, `ONLINE_LLM_API_KEY`, `ONLINE_LLM_MODEL` and **`ANON_NAMES`** (your full name and variants) in `.env`, then restart the backend (`docker compose up -d backend`). Optional: `ANON_DOCTORS=true` (default `false`) also removes doctor names (lines starting with "Medic", "Dr", "Trimitator", "Trimis de", "Semnat", "Validat"), at the price of not being able to ask about doctors; `ANON_TERMS` for an address, phone...
 
-```
-docker compose --profile assistant up -d
-docker compose exec ollama ollama pull qwen3:4b-instruct
-```
-
-### Local or online model (`LLM_MODE` in `.env`)
-
-- `LLM_MODE=local` (default): the Ollama model above. Nothing leaves this computer.
-- `LLM_MODE=online`: a stronger model from any service with an OpenAI-style chat API. Set `ONLINE_LLM_URL`, `ONLINE_LLM_API_KEY`, `ONLINE_LLM_MODEL` and **`ANON_NAMES`** (your full name and variants; `ANON_DOCTORS=true` (default `false`) also removes doctor names (lines starting with "Medic", "Dr", "Trimitator", "Trimis de", "Semnat", "Validat"), at the price of not being able to ask about doctors. `ANON_TERMS` for an address, phone...), then restart the backend (`docker compose up -d backend`). The page tells which mode is active.
-
-Before anything is sent online, `services/privacy.py` removes: your name (any case, with or without diacritics, plus words from the account email), CNP and other long numbers (barcodes, order ids), phone numbers, emails, and the report lines about the person (Pacient, CNP, Data nașterii, Sex, Adresa, Telefon...). Lab values, units, reference ranges, dates, document titles and the laboratory are kept, because they are what the question is about. Without a known name the online mode refuses to send anything.
+Before anything is sent online, `services/privacy.py` removes: your name (any case, with or without diacritics, plus words from the account email), CNP and other long numbers (barcodes, order ids), phone numbers, emails, and the report lines about the person (Pacient, CNP, Data nașterii, Sex, Adresa, Telefon...). Lab values, units, reference ranges, dates, document titles and the laboratory are kept, because they are what the question is about. Without a known name the assistant refuses to send anything.
 
 This is pseudonymization, not anonymity: the provider still sees your account and IP address, and values + dates + laboratory could in theory be matched with other information. Check the provider's data policy (free plans may train on data). To see exactly what would be sent for a search, without sending it:
 
@@ -86,7 +76,7 @@ This is pseudonymization, not anonymity: the provider still sees your account an
 docker compose exec -T backend python -m app.scripts.privacy_preview you@example.com "LDH"
 ```
 
-In the app, open **Personal assistant** in the top menu. The conversation lives only in the page (it is not stored); "New conversation" clears it. Without the model running, the chat returns an `error` event saying the assistant is not running. Settings: `OLLAMA_MODEL`, `OLLAMA_URL`, `OLLAMA_NUM_CTX` (see `config.py`). The model needs roughly 4 GB of free RAM. On a 4-core CPU a first answer took 30-80 seconds (about 4 tokens per second). Use the `-instruct` variant: plain `qwen3:4b` writes out its reasoning and is far too slow. The assistant is not a doctor: answers must be checked against the original document.
+In the app, open **Personal assistant** in the top menu. The conversation lives only in the page (it is not stored); "New conversation" clears it. If the service cannot answer (missing settings, rejected key, limit reached), the chat returns an `error` event saying why. The assistant is not a doctor: answers must be checked against the original document.
 
 ## Treatments API
 

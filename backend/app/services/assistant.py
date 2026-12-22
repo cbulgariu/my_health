@@ -6,7 +6,7 @@ through the same owner-filtered services as the rest of the app:
   search_documents  -> full-text search in the user's PDFs
   list_treatments   -> the user's treatments
 
-The loop is bounded (MAX_STEPS) so a confused model cannot run forever or burn the CPU.
+The loop is bounded (MAX_STEPS) so a confused model cannot run forever or burn the quota.
 """
 
 import json
@@ -21,6 +21,7 @@ from app.models import User
 from app.services import search as search_service
 from app.services import treatments as treatments_service
 from app.services.llm import LLMClient, TokenDelta, ToolCall
+from app.services.privacy import fold
 from app.schemas.treatments import TreatmentStatus, treatment_status
 
 MAX_STEPS = 4  # tool rounds before the model must answer
@@ -106,6 +107,22 @@ class Event:
     sources: tuple[Source, ...] = ()
 
 
+def excerpt(content: str, query: str, limit: int = HIT_CHARS) -> str:
+    """At most `limit` characters of a chunk, positioned around the first word of the query.
+
+    A chunk can be longer than the limit, and cutting its start off would drop the very line that matched
+    (a TGO value 1,270 characters into a 1,476-character chunk was lost this way).
+    """
+    if len(content) <= limit:
+        return content
+    text = "".join((fold(c) or c)[0] for c in content)  # one character each, so positions match `content`
+    positions = [text.find(w) for w in fold(query).split() if len(w) >= 3]
+    found = min((p for p in positions if p >= 0), default=0)
+    start = max(0, found - limit // 3)
+    start = min(start, len(content) - limit)
+    return content[start : start + limit]
+
+
 def fit_to_budget(messages: list[dict], max_chars: int | None) -> None:
     """Keep the prompt under `max_chars` (online plans limit tokens per minute): replace the OLDEST tool
     results by a short stub until it fits, then cut the newest one if it is still too long."""
@@ -133,7 +150,7 @@ def _run_search(db: DbSession, user: User, args: dict[str, Any], sources: dict) 
     return "\n\n".join(
         f"[{h.source_type}: {h.title}, {h.source_date.isoformat()}"
         + (f", clinică/laborator: {h.facility}" if h.facility else "")
-        + f"]\n{h.content[:HIT_CHARS]}"
+        + f"]\n{excerpt(h.content, query)}"
         for h in hits
     )
 
@@ -173,7 +190,7 @@ def answer(
 ) -> Iterator[Event]:
     """Run the agent on a conversation and yield events. `history` is user/assistant messages."""
     system = SYSTEM_PROMPT.format(today=today.isoformat())
-    if note := getattr(llm, "privacy_note", ""):  # only the online client removes data
+    if note := getattr(llm, "privacy_note", ""):
         system += "\n- " + note
     messages = [{"role": "system", "content": system}, *history]
     sources: dict = {}

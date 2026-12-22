@@ -10,7 +10,6 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session as DbSession
 
-from app.config import settings
 from app.db import get_db
 from app.deps import get_current_user, require_csrf
 from app.models import User
@@ -21,7 +20,7 @@ from app.services.llm_select import get_llm
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"], dependencies=[Depends(require_csrf)])
 
-# One local model on one CPU: answer one question at a time instead of making everyone crawl.
+# The provider limits tokens per minute: answer one question at a time so they do not starve each other.
 _busy = threading.Lock()
 
 
@@ -82,12 +81,6 @@ async def _stream(db: DbSession, user: User, history: list[dict], llm: LLMClient
         _busy.release()
         # `events` is not closed here: a worker thread may still be inside next(). When it
         # returns, nothing references `events` any more, so Python closes it and drops the model call.
-
-
-@router.get("/mode")
-def mode() -> dict[str, str]:
-    """Which model answers ("local" or "online"), so the page can tell the user the truth."""
-    return {"mode": settings.llm_mode}
 
 
 @router.post("/chat")

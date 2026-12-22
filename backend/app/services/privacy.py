@@ -4,8 +4,6 @@ This is pseudonymization, not anonymization: it removes what identifies the pers
 text* (name, ID numbers, contact data, header lines of a lab report). It cannot hide that a
 request comes from your account at the provider, and values + dates + laboratory could in
 theory be matched with information from elsewhere.
-
-Used only for the online mode. The local model never leaves this computer and sees the raw text.
 """
 
 import re

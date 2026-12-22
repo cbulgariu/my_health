@@ -22,18 +22,6 @@ services:
       - ./backend:/code
       - uploads:/data/uploads
 
-  # The local language model for the personal assistant. Optional: it is only started with
-  #   docker compose --profile assistant up -d
-  # and the model is downloaded once with
-  #   docker compose exec ollama ollama pull qwen3:4b-instruct
-  ollama:
-    image: ollama/ollama:latest
-    profiles: ["assistant"]
-    environment:
-      OLLAMA_KEEP_ALIVE: 5m # unload the model from memory after 5 idle minutes
-    volumes:
-      - ollama:/root/.ollama
-
   frontend:
     build: ./frontend
     environment:
@@ -49,4 +37,3 @@ services:
 volumes:
   pgdata:
   uploads:
-  ollama:

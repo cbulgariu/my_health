@@ -250,15 +250,16 @@ def test_the_model_sees_the_laboratory_and_is_told_how_to_read_a_reference_range
     assert "interval de referință" in system and "<225" in system
 
 
-def test_mode_is_reported_to_the_page(client, monkeypatch):
-    from app.config import settings
+def test_excerpt_keeps_the_line_that_matched_even_late_in_a_long_chunk():
+    from app.services.assistant import HIT_CHARS, excerpt
 
-    assert client.get("/api/assistant/mode").status_code == 401
-    register(client)
-    monkeypatch.setattr(settings, "llm_mode", "local")  # not whatever the developer's .env says
-    assert client.get("/api/assistant/mode").json() == {"mode": "local"}
-    monkeypatch.setattr(settings, "llm_mode", "online")
-    assert client.get("/api/assistant/mode").json() == {"mode": "online"}
+    chunk = "x " * 600 + "ASPARTATAMINOTRANSFERAZA (GOT/AST/TGO) 25.4 U/L [10 - 50]\n" + "y " * 100
+    assert len(chunk) > HIT_CHARS and "25.4" not in chunk[:HIT_CHARS]  # the old cut lost the value
+    cut = excerpt(chunk, "TGO")
+    assert "25.4 U/L [10 - 50]" in cut and len(cut) == HIT_CHARS
+    assert "25.4 U/L" in excerpt(chunk, "tgo  Ț")  # case and accents do not matter
+    assert excerpt("short", "TGO") == "short"
+    assert excerpt(chunk, "nimic").startswith("x x")  # no match: the start, as before
 
 
 def test_old_tool_results_are_dropped_to_fit_a_prompt_budget():

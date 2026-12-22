@@ -6,7 +6,7 @@ import requests
 from app.config import settings
 from app.models import User
 from app.services import online_llm
-from app.services.llm import LLMUnavailable, OllamaClient, TokenDelta, ToolCall
+from app.services.llm import LLMUnavailable, TokenDelta, ToolCall
 from app.services.llm_select import get_llm
 from app.services.online_llm import OnlineClient, to_openai_messages
 from app.services.privacy import Redactor
@@ -118,14 +118,10 @@ def test_conversion_to_the_openai_format_pairs_calls_and_results():
     assert [(m["tool_call_id"], m["content"]) for m in out[2:]] == [("call_1", "r1"), ("call_2", "r2")]
 
 
-def test_the_mode_comes_from_the_environment_settings(monkeypatch):
+def test_the_client_is_built_from_the_environment_settings(monkeypatch):
     user = User(email="ion.popescu@x.io")
     for name in ("online_llm_url", "online_llm_api_key", "online_llm_model", "anon_names", "anon_terms"):
         monkeypatch.setattr(settings, name, "")  # the developer's real .env must not leak into tests
-    monkeypatch.setattr(settings, "llm_mode", "local")
-    assert isinstance(get_llm(user), OllamaClient)  # default: local
-
-    monkeypatch.setattr(settings, "llm_mode", "online")
     unconfigured = get_llm(user)  # missing settings: a clear message in the chat, not a crash
     with pytest.raises(LLMUnavailable, match="ONLINE_LLM_URL"):
         list(unconfigured.chat([], []))
@@ -141,10 +137,9 @@ def test_the_mode_comes_from_the_environment_settings(monkeypatch):
     assert online.redactor.terms == ["Strada Mare 5"]
 
 
-def test_misconfigured_online_mode_shows_a_message_in_the_chat(client, monkeypatch):
+def test_missing_settings_show_a_message_in_the_chat(client, monkeypatch):
     for name in ("online_llm_url", "online_llm_api_key", "online_llm_model"):
         monkeypatch.setattr(settings, name, "")
-    monkeypatch.setattr(settings, "llm_mode", "online")
     h = register(client)
     _, events = chat(client, h, {"role": "user", "content": "q"})
     assert events[0]["type"] == "error" and "ONLINE_LLM_URL" in events[0]["text"]
@@ -184,7 +179,7 @@ def test_a_long_or_repeated_limit_is_reported_with_the_providers_reason(monkeypa
     assert waits == [2.0] * online_llm.MAX_RETRIES and len(calls) == online_llm.MAX_RETRIES + 1
 
 
-def test_the_prompt_mentions_removed_data_only_for_the_online_model(client, storage, use_llm):
+def test_the_prompt_mentions_removed_data_only_for_a_client_that_removes_it(client, storage, use_llm):
     from tests.test_assistant import FakeLLM, chat
 
     class Online(FakeLLM):

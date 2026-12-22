@@ -1,4 +1,4 @@
-"""Pick the language model from LLM_MODE in .env (the only place that knows about the modes)."""
+"""Build the language model client from the settings in .env."""
 
 from collections.abc import Iterator
 
@@ -7,7 +7,7 @@ from fastapi import Depends
 from app.config import settings
 from app.deps import get_current_user
 from app.models import User
-from app.services.llm import LLMClient, LLMUnavailable, OllamaClient, TokenDelta, ToolCall
+from app.services.llm import LLMClient, LLMUnavailable, TokenDelta, ToolCall
 from app.services.online_llm import OnlineClient
 from app.services.privacy import Redactor, names_from_email
 
@@ -25,16 +25,12 @@ class _Unavailable:
 
 def get_llm(user: User = Depends(get_current_user)) -> LLMClient:
     """FastAPI dependency. Tests replace it with a fake model."""
-    if settings.llm_mode == "online":
-        if not (settings.online_llm_url and settings.online_llm_api_key and settings.online_llm_model):
-            return _Unavailable("Online mode needs ONLINE_LLM_URL, ONLINE_LLM_API_KEY and ONLINE_LLM_MODEL in .env")
-        # The name hints taken from the account email are used only here, on this computer.
-        redactor = Redactor(
-            names=[*settings.anon_name_list, *names_from_email(user.email)],
-            terms=settings.anon_term_list,
-            drop_doctors=settings.anon_doctors,
-        )
-        return OnlineClient(
-            settings.online_llm_url, settings.online_llm_api_key, settings.online_llm_model, redactor
-        )
-    return OllamaClient(settings.ollama_url, settings.ollama_model, settings.ollama_num_ctx)
+    if not (settings.online_llm_url and settings.online_llm_api_key and settings.online_llm_model):
+        return _Unavailable("The assistant needs ONLINE_LLM_URL, ONLINE_LLM_API_KEY and ONLINE_LLM_MODEL in .env")
+    # The name hints taken from the account email are used only here, on this computer.
+    redactor = Redactor(
+        names=[*settings.anon_name_list, *names_from_email(user.email)],
+        terms=settings.anon_term_list,
+        drop_doctors=settings.anon_doctors,
+    )
+    return OnlineClient(settings.online_llm_url, settings.online_llm_api_key, settings.online_llm_model, redactor)
