@@ -31,7 +31,7 @@ def main() -> None:
             drop_doctors=settings.anon_doctors,
         )
         if not redactor.has_identity:
-            print("WARNING: no name known; set ANON_NAMES in .env (online mode refuses to send).\n")
+            print("WARNING: no name known; set ANON_NAMES in .env (the assistant refuses to send).\n")
         hits = search_chunks(db, user, query, 5, "relevance")
         print(f"{len(hits)} chunk(s) for {query!r}. This is what the online model would receive:\n")
         for hit in hits:

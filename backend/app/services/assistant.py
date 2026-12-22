@@ -6,7 +6,7 @@ through the same owner-filtered services as the rest of the app:
   search_documents  -> full-text search in the user's PDFs
   list_treatments   -> the user's treatments
 
-The loop is bounded (MAX_STEPS) so a confused model cannot run forever or burn the CPU.
+The loop is bounded (MAX_STEPS) so a confused model cannot run forever or burn the quota.
 """
 
 import json
@@ -190,7 +190,7 @@ def answer(
 ) -> Iterator[Event]:
     """Run the agent on a conversation and yield events. `history` is user/assistant messages."""
     system = SYSTEM_PROMPT.format(today=today.isoformat())
-    if note := getattr(llm, "privacy_note", ""):  # only the online client removes data
+    if note := getattr(llm, "privacy_note", ""):
         system += "\n- " + note
     messages = [{"role": "system", "content": system}, *history]
     sources: dict = {}

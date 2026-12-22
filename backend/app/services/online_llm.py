@@ -12,7 +12,7 @@ from app.services.privacy import Redactor
 
 
 def to_openai_messages(messages: list[dict]) -> list[dict]:
-    """Our (Ollama-style) messages -> OpenAI style: tool calls get ids and string arguments."""
+    """Our messages -> OpenAI style: tool calls get ids and string arguments."""
     out: list[dict] = []
     pending: list[str] = []
     counter = 0
@@ -94,7 +94,7 @@ class OnlineClient:
     def chat(self, messages: list[dict], tools: list[dict]) -> Iterator[TokenDelta | ToolCall]:
         # Fail closed: without a known name, "removing the name" would silently remove nothing.
         if not self.redactor.has_identity:
-            raise LLMUnavailable("Online mode needs ANON_NAMES in .env, so your name can be removed first")
+            raise LLMUnavailable("The assistant needs ANON_NAMES in .env, so your name can be removed first")
         body: dict[str, Any] = {
             "model": self.model,
             "messages": to_openai_messages(self.redactor.clean_messages(messages)),

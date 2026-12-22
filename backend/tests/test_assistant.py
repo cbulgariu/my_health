@@ -250,17 +250,6 @@ def test_the_model_sees_the_laboratory_and_is_told_how_to_read_a_reference_range
     assert "interval de referință" in system and "<225" in system
 
 
-def test_mode_is_reported_to_the_page(client, monkeypatch):
-    from app.config import settings
-
-    assert client.get("/api/assistant/mode").status_code == 401
-    register(client)
-    monkeypatch.setattr(settings, "llm_mode", "local")  # not whatever the developer's .env says
-    assert client.get("/api/assistant/mode").json() == {"mode": "local"}
-    monkeypatch.setattr(settings, "llm_mode", "online")
-    assert client.get("/api/assistant/mode").json() == {"mode": "online"}
-
-
 def test_excerpt_keeps_the_line_that_matched_even_late_in_a_long_chunk():
     from app.services.assistant import HIT_CHARS, excerpt
 
